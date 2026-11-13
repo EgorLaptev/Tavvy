@@ -4,6 +4,21 @@ import { JSDOM } from "jsdom";
 import { groupMoveTargets } from "../src/ui/menus/menu-model.js";
 import { normalizeSettings, MAX_POPUP_HEIGHT } from "../src/domain/settings.js";
 import { panelSize } from "../src/features/settings/appearance.js";
+import { scrollToGroup } from "../src/ui/panel-layout.js";
+
+test("opening the popup scrolls its own viewport to the active group header", () => {
+    const container = {
+        scrollTop: 120,
+        clientTop: 1,
+        getBoundingClientRect: () => ({ top: 40 }),
+    };
+    const header = { getBoundingClientRect: () => ({ top: 641 }) };
+
+    scrollToGroup(container, header);
+    assert.equal(container.scrollTop, 720);
+    scrollToGroup(container, undefined);
+    assert.equal(container.scrollTop, 720);
+});
 
 function withDom(html, run) {
     const dom = new JSDOM(`<!doctype html><body>${html}</body>`);

@@ -1,4 +1,4 @@
-import { animatePanelChange } from "./panel-layout.js";
+import { animatePanelChange, scrollToGroup } from "./panel-layout.js";
 import { mountSettings } from "../features/settings/settings.js";
 import { mountNavigation } from "./navigation.js";
 import { disposeDragState } from "../features/drag-drop/drag-drop.js";
@@ -154,15 +154,18 @@ export async function mountApplication(api) {
     translateStatic(popup);
     ctx.render();
 
-    if (!api.isDemo && !settingsPage)
+    if (!api.isDemo && !settingsPage) {
+        const revealActiveGroup = () =>
+            scrollToGroup(
+                ctx.container,
+                ctx.groupViews.get(ctx.snapshot.activeGroupId)?.header,
+            );
+
+        revealActiveGroup();
         requestAnimationFrame(() => {
             if (ctx.disposed) return;
 
-            ctx.groupViews
-                .get(ctx.snapshot.activeGroupId)
-                ?.header.scrollIntoView?.({
-                    block: "nearest",
-                    behavior: "instant",
-                });
+            revealActiveGroup();
         });
+    }
 }
