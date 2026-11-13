@@ -22,10 +22,22 @@ export function importReportMessage(report) {
  */
 export function createViewState(ctx) {
     function setSnapshot(next) {
+        const initial = !ctx.snapshot;
         const changed = !ctx.snapshot || snapshotChanged(ctx.snapshot, next);
 
         ctx.snapshot = next;
         if (changed) ctx.viewIndex = buildViewIndex(next);
+
+        if (
+            initial &&
+            !ctx.api.isDemo &&
+            ctx.viewIndex.groups.has(next.activeGroupId)
+        )
+            ctx.opened = pathToGroup(
+                next.activeGroupId,
+                ctx.viewIndex.groups,
+                next.settings.nestedGroups !== false,
+            );
 
         return changed;
     }

@@ -5,6 +5,8 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+- Open the popup with the active group and its ancestors expanded, and scroll its header into view.
+
 ## 0.3.3 — Chummy Chinchilla — 2026-11-12
 
 - Treat a tab's container as a property of the tab, as in Simple Tab Groups. A tab reopened in another container ("Reopen in Container") or opened in one explicitly stays in the current group instead of jumping to a group of that container, and tabs can be moved to groups of any container without being reopened. A group's container still applies to new tabs opened in it and to its tabs when the group's container is changed.

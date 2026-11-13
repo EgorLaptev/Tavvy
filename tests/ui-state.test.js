@@ -28,6 +28,65 @@ import {
     safeFaviconUrl,
 } from "../src/ui/dom.js";
 import { snapshotChanged, virtualSlice } from "../src/ui/view-index.js";
+import { build } from "esbuild";
+
+const stateBundle = await build({
+    entryPoints: ["src/ui/state/view-state.js"],
+    bundle: true,
+    format: "esm",
+    write: false,
+});
+const { createViewState } = await import(
+    `data:text/javascript;base64,${Buffer.from(stateBundle.outputFiles[0].text).toString("base64")}`
+);
+
+test("popup initially opens the active branch and preserves later manual expansion", () => {
+    const ctx = { api: {}, snapshot: null, opened: new Set() };
+    const state = createViewState(ctx);
+    const snapshot = {
+        groups: [
+            { id: "root", title: "Root" },
+            { id: "child", title: "Child", parentId: "root" },
+            { id: "other", title: "Other" },
+        ],
+        tabs: [],
+        activeGroupId: "child",
+        settings: {},
+    };
+
+    state.setSnapshot(snapshot);
+    assert.deepEqual([...ctx.opened], ["child", "root"]);
+    ctx.opened.clear();
+    ctx.opened.add("other");
+    state.setSnapshot({ ...snapshot });
+    assert.deepEqual([...ctx.opened], ["other"]);
+});
+
+test("initial expansion respects flat groups, no selection and demo expansion", () => {
+    for (const { activeGroupId, nestedGroups, isDemo, expected } of [
+        { activeGroupId: "child", nestedGroups: false, expected: ["child"] },
+        { activeGroupId: null, expected: [] },
+        { activeGroupId: "missing", expected: [] },
+        { activeGroupId: "child", isDemo: true, expected: ["root"] },
+    ]) {
+        const ctx = {
+            api: { isDemo },
+            snapshot: null,
+            opened: new Set(isDemo ? ["root"] : []),
+        };
+
+        createViewState(ctx).setSnapshot({
+            groups: [
+                { id: "root", title: "Root" },
+                { id: "child", title: "Child", parentId: "root" },
+            ],
+            tabs: [],
+            activeGroupId,
+            settings: { nestedGroups },
+        });
+        assert.deepEqual([...ctx.opened], expected);
+    }
+});
 
 const t = (key) => `<${key}>`;
 // inbox ─ a ─ a1 ─ a11

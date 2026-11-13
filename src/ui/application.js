@@ -153,4 +153,16 @@ export async function mountApplication(api) {
     );
     translateStatic(popup);
     ctx.render();
+
+    if (!api.isDemo && !settingsPage)
+        requestAnimationFrame(() => {
+            if (ctx.disposed) return;
+
+            ctx.groupViews
+                .get(ctx.snapshot.activeGroupId)
+                ?.header.scrollIntoView?.({
+                    block: "nearest",
+                    behavior: "instant",
+                });
+        });
 }
