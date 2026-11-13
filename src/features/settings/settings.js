@@ -41,6 +41,7 @@ export function mountSettings({
     cachePopupSize = false,
     onBackup,
     onBackupStatus,
+    onOpenBackupFolder,
     appVersion,
     onLanguageChange,
 }) {
@@ -113,6 +114,32 @@ export function mountSettings({
     }
 
     listen(document.querySelector(".backup-open"), "click", updateBackupStatus);
+    listen(document.querySelector(".backup-open-folder"), "click", async () => {
+        if (!onOpenBackupFolder) {
+            backupNotice.textContent = t(
+                "settings.backup.backups_are_available_in_the_firefox_extension",
+            );
+
+            return;
+        }
+
+        try {
+            await savePending;
+
+            const result = await onOpenBackupFolder();
+
+            backupNotice.textContent = result.exactFolder
+                ? ""
+                : format("settings.backup.downloads_opened", {
+                      folder: savedSettings.backupFolder,
+                  });
+        } catch (error) {
+            backupNotice.textContent = format(
+                "settings.backup.could_not_open_folder",
+                { error: translateText(error.message) },
+            );
+        }
+    });
     if (document.documentElement.classList.contains("settings-page"))
         void updateBackupStatus();
     listen(document.querySelector(".backup-create"), "click", async () => {

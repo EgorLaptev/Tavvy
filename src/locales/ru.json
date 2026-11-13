@@ -59,7 +59,10 @@
             "last_backup_date": "Последняя копия: {date}",
             "backup_saved_to_downloads_folder": "Копия сохранена в Загрузки/{folder}.",
             "could_not_create_backup_error": "Не удалось создать копию: {error}",
-            "backup_folder_path": "Папка: Загрузки/{folder}"
+            "backup_folder_path": "Папка: Загрузки/{folder}",
+            "open_folder": "Открыть папку",
+            "downloads_opened": "Открыты «Загрузки». Копии находятся в папке {folder}.",
+            "could_not_open_folder": "Не удалось открыть папку: {error}"
         },
         "animations": "Анимации",
         "unload_inactive_tabs": "Выгружать неактивные вкладки",

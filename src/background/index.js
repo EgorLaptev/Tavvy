@@ -129,6 +129,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
         if (message.command.type === "backupStatus")
             return { ok: true, status: await backupManager.status() };
 
+        if (message.command.type === "openBackupFolder")
+            return { ok: true, ...(await backupManager.openFolder()) };
+
         const snapshot = ["importStg", "importBackup"].includes(
             message.command.type,
         )

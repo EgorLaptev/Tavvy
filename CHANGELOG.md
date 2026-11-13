@@ -5,6 +5,8 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+- Add an Open folder button to backup settings; open the backup's folder when available in download history, otherwise open Downloads and show the backup subfolder.
+
 - Open the popup with the active group's header centered in the list, keeping its tabs collapsed and expanding only its ancestors when nested.
 
 ## 0.3.3 — Chummy Chinchilla — 2026-11-12

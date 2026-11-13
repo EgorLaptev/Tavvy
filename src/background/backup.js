@@ -30,6 +30,28 @@ export function createBackupManager(browser, service, notify = () => {}) {
         notify();
     }
 
+    async function openFolder() {
+        const { backupFolder } = await settings();
+        const folder = backupFolder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const downloads = await browser.downloads.search({
+            filenameRegex: `[/\\\\]${folder.replaceAll("/", "[/\\\\]")}[/\\\\]backup-[^/\\\\]+\\.json$`,
+            state: "complete",
+            exists: true,
+            orderBy: ["-startTime"],
+            limit: 1,
+        });
+
+        if (downloads.length) {
+            await browser.downloads.show(downloads[0].id);
+
+            return { exactFolder: true };
+        }
+
+        await browser.downloads.showDefaultFolder();
+
+        return { exactFolder: false };
+    }
+
     async function download(
         windowId,
         { fresh = false, automatic = false } = {},
@@ -144,5 +166,5 @@ export function createBackupManager(browser, service, notify = () => {}) {
         }
     }
 
-    return { download, schedule, runAlarm, status };
+    return { download, schedule, runAlarm, status, openFolder };
 }

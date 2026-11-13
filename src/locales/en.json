@@ -59,7 +59,10 @@
             "last_backup_date": "Last backup: {date}",
             "backup_saved_to_downloads_folder": "Backup saved to Downloads/{folder}.",
             "could_not_create_backup_error": "Could not create backup: {error}",
-            "backup_folder_path": "Folder: Downloads/{folder}"
+            "backup_folder_path": "Folder: Downloads/{folder}",
+            "open_folder": "Open folder",
+            "downloads_opened": "Downloads opened. Backups are in {folder}.",
+            "could_not_open_folder": "Could not open folder: {error}"
         },
         "animations": "Animations",
         "unload_inactive_tabs": "Unload inactive tabs",

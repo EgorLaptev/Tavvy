@@ -59,7 +59,10 @@
             "last_backup_date": "Letzte Sicherung: {date}",
             "backup_saved_to_downloads_folder": "Das Backup wurde unter „Downloads/{folder}“ gespeichert.",
             "could_not_create_backup_error": "Sicherung konnte nicht erstellt werden: {error}",
-            "backup_folder_path": "Ordner: Downloads/{folder}"
+            "backup_folder_path": "Ordner: Downloads/{folder}",
+            "open_folder": "Ordner öffnen",
+            "downloads_opened": "Downloads geöffnet. Sicherungen befinden sich in {folder}.",
+            "could_not_open_folder": "Ordner konnte nicht geöffnet werden: {error}"
         },
         "animations": "Animationen",
         "unload_inactive_tabs": "Entladen Sie inaktive Tabs",

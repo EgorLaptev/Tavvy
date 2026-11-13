@@ -12,6 +12,20 @@ export function settingsOptions(ctx, { onLanguageChange }) {
         appVersion: api.runtime.getManifest?.().version ?? api.appVersion,
         onLanguageChange,
         cachePopupSize: !demo,
+        onOpenBackupFolder: demo
+            ? null
+            : async () => {
+                  const result = await client.send({
+                      type: "openBackupFolder",
+                  });
+
+                  if (!result?.ok)
+                      throw new Error(
+                          result?.error || "Could not open backup folder",
+                      );
+
+                  return result;
+              },
         onBackup: demo
             ? null
             : async () => {

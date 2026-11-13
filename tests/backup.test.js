@@ -7,6 +7,77 @@ import {
     normalizeSettings,
 } from "../src/domain/settings.js";
 
+test("open backup folder finds a completed backup in the configured folder", async () => {
+    const shown = [];
+    const manager = createBackupManager(
+        {
+            storage: {
+                local: {
+                    get: async () => ({
+                        "tavvy:workspace:v1": {
+                            settings: { backupFolder: "Tavvy/Backups.v1" },
+                        },
+                    }),
+                },
+            },
+            downloads: {
+                search: async (query) => {
+                    const pattern = new RegExp(query.filenameRegex);
+
+                    assert.ok(
+                        pattern.test(
+                            "C:\\Downloads\\Tavvy\\Backups.v1\\backup-today.json",
+                        ),
+                    );
+                    assert.ok(
+                        pattern.test(
+                            "/home/user/Downloads/Tavvy/Backups.v1/backup-today.json",
+                        ),
+                    );
+                    assert.equal(
+                        pattern.test(
+                            "/Downloads/Tavvy/BackupsXv1/backup-today.json",
+                        ),
+                        false,
+                    );
+                    assert.equal(
+                        pattern.test("/Downloads/Tavvy/Backups.v1/other.json"),
+                        false,
+                    );
+                    assert.equal(query.exists, true);
+                    assert.equal(query.state, "complete");
+
+                    return [{ id: 42 }];
+                },
+                show: async (id) => shown.push(id),
+            },
+        },
+        {},
+    );
+
+    assert.deepEqual(await manager.openFolder(), { exactFolder: true });
+    assert.deepEqual(shown, [42]);
+});
+
+test("open backup folder falls back to Downloads when backup history is absent", async () => {
+    let opened = false;
+    const manager = createBackupManager(
+        {
+            storage: { local: { get: async () => ({}) } },
+            downloads: {
+                search: async () => [],
+                showDefaultFolder: async () => {
+                    opened = true;
+                },
+            },
+        },
+        {},
+    );
+
+    assert.deepEqual(await manager.openFolder(), { exactFolder: false });
+    assert.equal(opened, true);
+});
+
 test("backup scheduling persists its first due date and records completed downloads", async () => {
     const values = {
         "tavvy:workspace:v1": {

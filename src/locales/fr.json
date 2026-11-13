@@ -59,7 +59,10 @@
             "last_backup_date": "Dernière sauvegarde : {date}",
             "backup_saved_to_downloads_folder": "Sauvegarde enregistrée dans Téléchargements/{folder}.",
             "could_not_create_backup_error": "Impossible de créer une sauvegarde : {error}",
-            "backup_folder_path": "Dossier : Téléchargements/{folder}"
+            "backup_folder_path": "Dossier : Téléchargements/{folder}",
+            "open_folder": "Ouvrir le dossier",
+            "downloads_opened": "Téléchargements ouvert. Les sauvegardes se trouvent dans {folder}.",
+            "could_not_open_folder": "Impossible d’ouvrir le dossier : {error}"
         },
         "animations": "Animations",
         "unload_inactive_tabs": "Décharger les onglets inactifs",

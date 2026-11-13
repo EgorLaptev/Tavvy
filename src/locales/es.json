@@ -59,7 +59,10 @@
             "last_backup_date": "Última copia de seguridad: {date}",
             "backup_saved_to_downloads_folder": "Copia de seguridad guardada en Descargas/{folder}.",
             "could_not_create_backup_error": "No se pudo crear la copia de seguridad: {error}",
-            "backup_folder_path": "Carpeta: Descargas/{folder}"
+            "backup_folder_path": "Carpeta: Descargas/{folder}",
+            "open_folder": "Abrir carpeta",
+            "downloads_opened": "Descargas abierta. Las copias están en {folder}.",
+            "could_not_open_folder": "No se pudo abrir la carpeta: {error}"
         },
         "animations": "animaciones",
         "unload_inactive_tabs": "Descargar pestañas inactivas",
