@@ -40,7 +40,7 @@ const { createViewState } = await import(
     `data:text/javascript;base64,${Buffer.from(stateBundle.outputFiles[0].text).toString("base64")}`
 );
 
-test("popup initially opens the active branch and preserves later manual expansion", () => {
+test("popup reveals the collapsed active group and preserves later manual expansion", () => {
     const ctx = { api: {}, snapshot: null, opened: new Set() };
     const state = createViewState(ctx);
     const snapshot = {
@@ -55,7 +55,7 @@ test("popup initially opens the active branch and preserves later manual expansi
     };
 
     state.setSnapshot(snapshot);
-    assert.deepEqual([...ctx.opened], ["child", "root"]);
+    assert.deepEqual([...ctx.opened], ["root"]);
     ctx.opened.clear();
     ctx.opened.add("other");
     state.setSnapshot({ ...snapshot });
@@ -64,7 +64,8 @@ test("popup initially opens the active branch and preserves later manual expansi
 
 test("initial expansion respects flat groups, no selection and demo expansion", () => {
     for (const { activeGroupId, nestedGroups, isDemo, expected } of [
-        { activeGroupId: "child", nestedGroups: false, expected: ["child"] },
+        { activeGroupId: "child", nestedGroups: false, expected: [] },
+        { activeGroupId: "root", expected: [] },
         { activeGroupId: null, expected: [] },
         { activeGroupId: "missing", expected: [] },
         { activeGroupId: "child", isDemo: true, expected: ["root"] },

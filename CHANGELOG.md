@@ -5,7 +5,7 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
-- Open the popup with the active group and its ancestors expanded, and scroll its header into view.
+- Open the popup scrolled to the active group's header, keeping its tabs collapsed and expanding only its ancestors when nested.
 
 ## 0.3.3 — Chummy Chinchilla — 2026-11-12
 

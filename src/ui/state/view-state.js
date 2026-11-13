@@ -32,12 +32,14 @@ export function createViewState(ctx) {
             initial &&
             !ctx.api.isDemo &&
             ctx.viewIndex.groups.has(next.activeGroupId)
-        )
+        ) {
             ctx.opened = pathToGroup(
                 next.activeGroupId,
                 ctx.viewIndex.groups,
                 next.settings.nestedGroups !== false,
             );
+            ctx.opened.delete(next.activeGroupId);
+        }
 
         return changed;
     }
