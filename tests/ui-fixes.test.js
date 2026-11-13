@@ -15,9 +15,9 @@ test("opening the popup scrolls its own viewport to the active group header", ()
     const header = { getBoundingClientRect: () => ({ top: 641 }) };
 
     scrollToGroup(container, header);
-    assert.equal(container.scrollTop, 720);
+    assert.equal(container.scrollTop, 704);
     scrollToGroup(container, undefined);
-    assert.equal(container.scrollTop, 720);
+    assert.equal(container.scrollTop, 704);
 });
 
 function withDom(html, run) {

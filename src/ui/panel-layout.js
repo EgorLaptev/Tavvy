@@ -1,13 +1,17 @@
 const layouts = new WeakMap();
 
-/** Align the selected header with the top of the popup's own scroll area. */
+/** Keep the selected header below the top edge of the popup's scroll area. */
 export function scrollToGroup(container, header) {
     if (!header) return;
 
-    container.scrollTop +=
-        header.getBoundingClientRect().top -
-        container.getBoundingClientRect().top -
-        container.clientTop;
+    container.scrollTop = Math.max(
+        0,
+        container.scrollTop +
+            header.getBoundingClientRect().top -
+            container.getBoundingClientRect().top -
+            container.clientTop -
+            16,
+    );
 }
 
 export function animatePanelChange(change) {
