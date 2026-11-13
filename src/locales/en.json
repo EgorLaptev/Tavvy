@@ -60,7 +60,7 @@
             "backup_saved_to_downloads_folder": "Backup saved to Downloads/{folder}.",
             "could_not_create_backup_error": "Could not create backup: {error}",
             "backup_folder_path": "Folder: Downloads/{folder}",
-            "open_folder": "Open folder",
+            "open_folder": "Open backups",
             "downloads_opened": "Downloads opened. Backups are in {folder}.",
             "could_not_open_folder": "Could not open folder: {error}"
         },
@@ -94,7 +94,8 @@
         "project_on_github": "Project on GitHub",
         "search": "Search",
         "settings": "Settings",
-        "error_message": "Error: {error}"
+        "error_message": "Error: {error}",
+        "cancel": "Cancel"
     },
     "groups": {
         "move_to_group": "Move to group",

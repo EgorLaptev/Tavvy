@@ -1,5 +1,8 @@
 # Project instructions
 
+- Do not use chrome-devtools for browser interaction or UI verification.
+- Run linters only when committing, not after every edit. Run `npm run build:firefox` after every change so the user can review the updated extension build.
+
 - Keep `CHANGELOG.md` current: add user-visible changes under `Unreleased`, and move them into a dated version section when releasing.
 - Give every release a new playful version name. Add it to `src/domain/version-names.js` and translate it in both `src/locales/en.json` and `src/locales/ru.json`.
 - Keep the version in `extension/manifest.json`, `package.json`, and the root package entry in `package-lock.json` in sync. The manifest version is displayed in the app.
@@ -7,6 +10,8 @@
 - Before publishing a release, run the relevant tests and Firefox extension validation. Release packages are unsigned until Mozilla signs them.
 
 ## Git and release workflow
+
+- Create commits only after the user explicitly approves the result and authorizes committing it. Implement and verify changes first, then present the result for review and leave it uncommitted until approval. A request to implement a change is not permission to commit it.
 
 - Use Conventional Commits for every new commit, for example `feat: add search`, `fix(settings): save theme`, `docs: update guide`, `chore: prepare release`. Supported types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`; optional scopes and `!` breaking-change markers are allowed. Do not rewrite existing shared history to rename commits.
 

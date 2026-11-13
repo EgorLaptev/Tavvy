@@ -71,6 +71,55 @@
     background: #e9e9e9;
 }
 
+.backup-folder-setting {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.backup-folder-setting > label {
+    flex: 1 1 130px;
+}
+
+.backup-folder-controls {
+    display: flex;
+    flex: 1 1 260px;
+    align-items: center;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+.backup-folder-controls .backup-folder-input {
+    flex: 1 1 100px;
+
+    width: 0;
+}
+
+.backup-open-folder {
+    flex: none;
+
+    padding: 6px 9px;
+
+    font: inherit;
+    font-size: 11px;
+    color: inherit;
+    white-space: nowrap;
+
+    background: var(--settings-control);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.backup-open-folder:hover {
+    background: var(--settings-control-hover);
+}
+
+.backup-open-folder:focus-visible {
+    outline: 2px solid var(--settings-accent);
+    outline-offset: 2px;
+}
+
 .settings-view {
     overflow-y: auto;
     min-height: 0;

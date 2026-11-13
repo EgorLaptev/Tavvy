@@ -60,7 +60,7 @@
             "backup_saved_to_downloads_folder": "备份已保存到下载/{folder}。",
             "could_not_create_backup_error": "无法创建备份：{error}",
             "backup_folder_path": "文件夹：下载/{folder}",
-            "open_folder": "打开文件夹",
+            "open_folder": "打开备份",
             "downloads_opened": "已打开下载文件夹。备份位于 {folder}。",
             "could_not_open_folder": "无法打开文件夹：{error}"
         },
@@ -94,7 +94,8 @@
         "project_on_github": "GitHub 项目",
         "search": "搜索",
         "settings": "设置",
-        "error_message": "错误：{error}"
+        "error_message": "错误：{error}",
+        "cancel": "取消"
     },
     "groups": {
         "move_to_group": "移至分组",

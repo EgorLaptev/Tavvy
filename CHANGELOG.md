@@ -5,7 +5,9 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
-- Add an Open folder button to backup settings; open the backup's folder when available in download history, otherwise open Downloads and show the backup subfolder.
+- Present backup restoration in a compact card with file details and show the replacement warning after selecting a valid backup.
+
+- Add an Open backups button beside the backup folder field; open the backup's folder when available in download history, otherwise open Downloads and show the backup subfolder.
 
 - Open the popup with the active group's header centered in the list, keeping its tabs collapsed and expanding only its ancestors when nested.
 

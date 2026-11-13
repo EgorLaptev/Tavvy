@@ -33,6 +33,7 @@ function importResult(report) {
 export function mountBackupRestore({
     listen,
     importButton,
+    backupNotice,
     onRestoreBackup,
     waitForSave,
     onSettingsRestored,
@@ -41,20 +42,35 @@ export function mountBackupRestore({
 
     area.className = "backup-restore";
     // A literal template keeps the static markup visible to the add-on linter.
-    area.innerHTML = `<label class="backup-dropzone"><span class="backup-dropzone-title" data-i18n="settings.backup.drop_file">Перетащите файл сюда или выберите</span><span class="backup-dropzone-filename" aria-live="polite"></span><input class="backup-file-input" type="file" accept=".json,application/json" data-i18n-aria-label="import_page.choose_json_file" aria-label="Выбрать JSON-файл"></label><div class="backup-file-summary" hidden aria-live="polite"><strong class="backup-file-counts"></strong><p class="backup-file-extra"></p><ul class="backup-file-groups"></ul><p class="backup-file-more"></p></div><p class="backup-restore-help" data-i18n="settings.backup.safety_backup">Перед восстановлением будет создана резервная копия текущих вкладок.</p><p class="backup-restore-help backup-restore-warning" data-i18n="import_page.replaces_all_tabs">Все текущие группы и вкладки во всех окнах будут закрыты и заменены содержимым файла.</p><button class="backup-restore-submit" type="button" disabled data-i18n="settings.backup.restore_selected">Восстановить</button><p class="backup-restore-status" role="status" aria-live="polite"></p>`;
+    area.innerHTML = `<p class="backup-restore-help" data-i18n="settings.backup.safety_backup">Перед восстановлением будет создана резервная копия текущих вкладок.</p>
+        <label class="backup-dropzone">
+            <svg class="backup-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z M14 3v6h6 M12 17v-5 M9 15l3-3 3 3" /></svg>
+            <span class="backup-dropzone-title" data-i18n="settings.backup.drop_file">Перетащите файл сюда или выберите</span>
+            <span class="backup-dropzone-format">Tavvy / Simple Tab Groups · JSON</span>
+            <span class="backup-dropzone-filename" aria-live="polite"></span>
+            <input class="backup-file-input" type="file" accept=".json,application/json" data-i18n-aria-label="import_page.choose_json_file" aria-label="Выбрать JSON-файл">
+        </label>
+        <div class="backup-file-summary" hidden aria-live="polite"><strong class="backup-file-counts"></strong><p class="backup-file-extra"></p><ul class="backup-file-groups"></ul><p class="backup-file-more"></p></div>
+        <p class="backup-restore-help backup-restore-warning" hidden data-i18n="import_page.replaces_all_tabs">Все текущие группы и вкладки во всех окнах будут закрыты и заменены содержимым файла.</p>
+        <div class="backup-restore-actions"><button class="backup-restore-cancel" type="button" hidden data-i18n="common.cancel">Отменить</button><button class="backup-restore-submit" type="button" disabled data-i18n="settings.backup.restore_selected">Восстановить</button></div>
+        <p class="backup-restore-status" role="status" aria-live="polite"></p>`;
     importButton.before(area);
     importButton.hidden = true;
+    if (backupNotice)
+        area.querySelector(".backup-restore-actions").prepend(backupNotice);
 
     const zone = area.querySelector(".backup-dropzone");
     const picker = area.querySelector(".backup-file-input");
     const filename = area.querySelector(".backup-dropzone-filename");
     const submit = area.querySelector(".backup-restore-submit");
+    const cancel = area.querySelector(".backup-restore-cancel");
     const result = area.querySelector(".backup-restore-status");
     const summary = area.querySelector(".backup-file-summary");
     const counts = area.querySelector(".backup-file-counts");
     const extra = area.querySelector(".backup-file-extra");
     const groups = area.querySelector(".backup-file-groups");
     const more = area.querySelector(".backup-file-more");
+    const warning = area.querySelector(".backup-restore-warning");
     let selectedData = null,
         selectionId = 0;
 
@@ -102,6 +118,7 @@ export function mountBackupRestore({
                   })
                 : "";
         summary.hidden = false;
+        warning.hidden = false;
     }
 
     async function selectFile(file) {
@@ -109,7 +126,9 @@ export function mountBackupRestore({
 
         selectedData = null;
         summary.hidden = true;
+        warning.hidden = true;
         filename.textContent = file?.name || "";
+        cancel.hidden = !file;
         submit.disabled = true;
         result.textContent = file ? t("import_page.reading_file") : "";
         result.dataset.error = "false";
@@ -133,6 +152,11 @@ export function mountBackupRestore({
         }
     }
 
+    listen(cancel, "click", () => {
+        picker.value = "";
+        void selectFile(null);
+        picker.focus();
+    });
     listen(picker, "change", () => selectFile(picker.files?.[0]));
     for (const name of ["dragenter", "dragover"])
         listen(zone, name, (event) => {
@@ -154,6 +178,7 @@ export function mountBackupRestore({
         summary.hidden = true;
         submit.disabled = true;
         picker.disabled = true;
+        cancel.disabled = true;
         result.dataset.error = "false";
         result.textContent = t("import_page.reading_file");
 
@@ -176,6 +201,7 @@ export function mountBackupRestore({
         } finally {
             submit.disabled = !selectedData;
             picker.disabled = false;
+            cancel.disabled = false;
         }
     });
 }

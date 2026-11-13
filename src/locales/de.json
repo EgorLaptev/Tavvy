@@ -60,7 +60,7 @@
             "backup_saved_to_downloads_folder": "Das Backup wurde unter „Downloads/{folder}“ gespeichert.",
             "could_not_create_backup_error": "Sicherung konnte nicht erstellt werden: {error}",
             "backup_folder_path": "Ordner: Downloads/{folder}",
-            "open_folder": "Ordner öffnen",
+            "open_folder": "Sicherungen öffnen",
             "downloads_opened": "Downloads geöffnet. Sicherungen befinden sich in {folder}.",
             "could_not_open_folder": "Ordner konnte nicht geöffnet werden: {error}"
         },
@@ -94,7 +94,8 @@
         "project_on_github": "Projekt auf GitHub",
         "search": "Suchen",
         "settings": "Einstellungen",
-        "error_message": "Fehler: {error}"
+        "error_message": "Fehler: {error}",
+        "cancel": "Abbrechen"
     },
     "groups": {
         "move_to_group": "In Gruppe verschieben",

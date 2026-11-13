@@ -602,7 +602,8 @@ html .space-icon-palette .group-color-swatch::before {
 }
 
 .backup-restore {
-    margin: 18px 10px;
+    margin: 18px 0 8px;
+    padding: 8px;
 }
 
 .backup-dropzone {
@@ -614,19 +615,44 @@ html .space-icon-palette .group-color-swatch::before {
     align-items: center;
     gap: 6px;
 
-    min-height: 120px;
-    padding: 18px;
+    min-height: 110px;
+    margin-top: 14px;
+    padding: 16px;
 
     text-align: center;
-    color: #aaa;
+    font-size: 12px;
+    color: inherit;
 
-    border: 1px dashed #444;
-    border-radius: 12px;
+    background: var(--settings-control);
+    border: 1px dashed var(--settings-track);
+    border-radius: 8px;
     cursor: pointer;
 
     transition:
         border-color 0.18s,
         background-color 0.18s;
+}
+
+.backup-dropzone-icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 4px;
+
+    fill: none;
+    stroke: var(--settings-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.backup-dropzone-format {
+    font-size: 10px;
+    color: var(--settings-muted);
+}
+
+.backup-dropzone-filename:empty,
+.backup-restore-status:empty {
+    display: none;
 }
 
 .backup-dropzone:hover,
@@ -652,24 +678,50 @@ html .space-icon-palette .group-color-swatch::before {
     overflow: hidden;
 
     text-overflow: ellipsis;
-    color: #ddd;
+    font-weight: 500;
+    color: var(--settings-accent);
     white-space: nowrap;
 }
 
 .backup-restore-help,
 .backup-restore-status {
-    font-size: 12px;
+    margin: 0;
+
+    font-size: 11px;
     line-height: 1.5;
-    color: #888;
+    color: var(--settings-muted);
     white-space: pre-line;
 }
 
 .backup-restore-warning {
+    margin-top: 12px;
+    padding: 10px 12px;
+
     color: #e0a24a;
+
+    background: #e0a24a0d;
+    border-radius: 6px;
+}
+
+.backup-restore-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    margin-top: 14px;
+}
+
+.backup-restore-actions .backup-notice {
+    flex: 1;
+
+    min-width: 0;
+    margin: 0;
 }
 
 .backup-restore-submit {
-    margin-top: 14px;
+    flex: none;
+
     padding: 8px 16px;
 
     font: inherit;
@@ -683,11 +735,44 @@ html .space-icon-palette .group-color-swatch::before {
 }
 
 .backup-restore-submit:disabled {
+    color: var(--settings-muted);
+
+    background: var(--settings-control);
+    cursor: default;
+}
+
+.backup-restore-cancel {
+    flex: none;
+
+    padding: 8px 12px;
+
+    font: inherit;
+    font-size: 12px;
+    color: inherit;
+
+    background: var(--settings-control);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.backup-restore-cancel:hover {
+    background: var(--settings-control-hover);
+}
+
+.backup-restore-cancel:disabled {
     opacity: 0.4;
     cursor: default;
 }
 
+.backup-restore-cancel:focus-visible {
+    outline: 2px solid var(--settings-accent);
+    outline-offset: 2px;
+}
+
 .backup-restore-status[data-error="true"] {
+    margin-top: 12px;
+
     color: #e87373;
 }
 
@@ -768,6 +853,10 @@ html .space-icon-palette .group-color-swatch::before {
 
     border-radius: 14px;
     background: #0d0d0d;
+}
+
+.settings-page .settings-view .settings-backups {
+    padding-bottom: 4px;
 }
 
 .settings-page.dark-theme .settings-view .settings-group {

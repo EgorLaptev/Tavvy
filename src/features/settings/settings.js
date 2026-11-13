@@ -400,6 +400,7 @@ export function mountSettings({
 
     if (document.documentElement.classList.contains("settings-page"))
         mountBackupRestore({
+            backupNotice,
             listen,
             importButton,
             onRestoreBackup,
