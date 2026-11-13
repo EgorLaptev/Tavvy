@@ -6,18 +6,19 @@ import { normalizeSettings, MAX_POPUP_HEIGHT } from "../src/domain/settings.js";
 import { panelSize } from "../src/features/settings/appearance.js";
 import { scrollToGroup } from "../src/ui/panel-layout.js";
 
-test("opening the popup scrolls its own viewport to the active group header", () => {
+test("opening the popup centers the active group header in its own viewport", () => {
     const container = {
         scrollTop: 120,
         clientTop: 1,
+        clientHeight: 400,
         getBoundingClientRect: () => ({ top: 40 }),
     };
-    const header = { getBoundingClientRect: () => ({ top: 641 }) };
+    const header = { getBoundingClientRect: () => ({ top: 641, height: 40 }) };
 
     scrollToGroup(container, header);
-    assert.equal(container.scrollTop, 704);
+    assert.equal(container.scrollTop, 540);
     scrollToGroup(container, undefined);
-    assert.equal(container.scrollTop, 704);
+    assert.equal(container.scrollTop, 540);
 });
 
 function withDom(html, run) {
