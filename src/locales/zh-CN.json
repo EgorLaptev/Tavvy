@@ -86,7 +86,8 @@
             "no_marker": "无标记"
         },
         "language": "语言",
-        "dynamic_icon": "动态图标"
+        "dynamic_icon": "动态图标",
+        "show_tabs_in_tree": "在分组树中显示标签页"
     },
     "common": {
         "import_action": "导入",

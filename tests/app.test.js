@@ -135,6 +135,7 @@ test("settings validate untrusted imports and clamp sizes", () => {
             groupPinnedTabs: false,
             closeTabsOnGroupDelete: true,
             nestedGroups: true,
+            showTabsInTree: true,
             nestedTabsVisibility: "parents",
             backupEnabled: true,
             backupFrequency: "fourHours",

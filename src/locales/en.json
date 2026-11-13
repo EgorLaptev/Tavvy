@@ -86,7 +86,8 @@
             "no_marker": "No marker"
         },
         "language": "Language",
-        "dynamic_icon": "Dynamic icon"
+        "dynamic_icon": "Dynamic icon",
+        "show_tabs_in_tree": "Show tabs in the group tree"
     },
     "common": {
         "import_action": "Import",

@@ -40,6 +40,47 @@ async function page(n, groupCount = 2, configure = () => {}) {
     };
 }
 
+test("tab tree setting hides rows, preserves counts and restores rows when enabled", async () => {
+    const f = await page(10);
+    const doc = f.document;
+
+    try {
+        doc.querySelector(".group-toggle").click();
+        assert.ok(doc.querySelectorAll(".tab-row").length > 0);
+
+        const counts = [...doc.querySelectorAll(".group-controls .count")].map(
+            (node) => node.textContent,
+        );
+        const toggle = doc.querySelector(".show-tabs-in-tree");
+
+        toggle.checked = false;
+        toggle.dispatchEvent(
+            new f.dom.window.Event("change", { bubbles: true }),
+        );
+        await pause(100);
+        assert.equal(doc.querySelectorAll(".tab-row").length, 0);
+        assert.deepEqual(
+            [...doc.querySelectorAll(".group-controls .count")].map(
+                (node) => node.textContent,
+            ),
+            counts,
+        );
+
+        const snapshot = await f.service.dispatch({ type: "snapshot" }, 1);
+
+        assert.equal(snapshot.settings.showTabsInTree, false);
+        assert.equal(snapshot.tabs.length, 10);
+        toggle.checked = true;
+        toggle.dispatchEvent(
+            new f.dom.window.Event("change", { bubbles: true }),
+        );
+        await pause(100);
+        assert.ok(doc.querySelectorAll(".tab-row").length > 0);
+    } finally {
+        f.close();
+    }
+});
+
 for (const n of [100, 500, 1000])
     test(`shared UI bounds DOM and preserves focus for ${n} tabs`, async () => {
         const f = await page(n),

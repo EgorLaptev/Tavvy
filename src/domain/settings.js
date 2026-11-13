@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     groupPinnedTabs: false,
     closeTabsOnGroupDelete: true,
     nestedGroups: true,
+    showTabsInTree: true,
     nestedTabsVisibility: "parents",
     backupEnabled: true,
     backupFrequency: "fourHours",
@@ -95,6 +96,7 @@ export function normalizeSettings(input) {
         closeTabsOnGroupDelete: value.closeTabsOnGroupDelete !== false,
         nestedGroups:
             typeof value.nestedGroups === "boolean" ? value.nestedGroups : true,
+        showTabsInTree: value.showTabsInTree !== false,
         nestedTabsVisibility:
             value.nestedTabsVisibility === "children" ? "children" : "parents",
         backupEnabled:

@@ -86,7 +86,8 @@
             "no_marker": "Без метки"
         },
         "language": "Язык",
-        "dynamic_icon": "Динамическая иконка"
+        "dynamic_icon": "Динамическая иконка",
+        "show_tabs_in_tree": "Показывать вкладки в дереве групп"
     },
     "common": {
         "import_action": "Импортировать",

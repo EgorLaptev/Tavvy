@@ -86,7 +86,8 @@
             "no_marker": "Pas de marqueur"
         },
         "language": "Langue",
-        "dynamic_icon": "Icône dynamique"
+        "dynamic_icon": "Icône dynamique",
+        "show_tabs_in_tree": "Afficher les onglets dans l’arborescence des groupes"
     },
     "common": {
         "import_action": "Importer",

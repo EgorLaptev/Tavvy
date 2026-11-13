@@ -61,6 +61,7 @@ export function mountSettings({
     const nestedInput = document.querySelector(
         'input[aria-label="Вложенные группы"]',
     );
+    const showTabsInTree = document.querySelector(".show-tabs-in-tree");
     const nestedVisibility = document.querySelector(
         'select[aria-label="Показывать вкладки"]',
     );
@@ -225,6 +226,7 @@ export function mountSettings({
             savedSettings.closeTabsOnGroupDelete !== false;
         groupPinnedInput.checked = Boolean(savedSettings.groupPinnedTabs);
         nestedInput.checked = savedSettings.nestedGroups !== false;
+        showTabsInTree.checked = savedSettings.showTabsInTree !== false;
         nestedVisibility.value = savedSettings.nestedTabsVisibility;
         nestedVisibilityRow.hidden = !nestedInput.checked;
         dynamicIconInput.checked = savedSettings.dynamicIcon !== false;
@@ -309,6 +311,10 @@ export function mountSettings({
     listen(groupPinnedInput, "change", () => {
         savedSettings.groupPinnedTabs = groupPinnedInput.checked;
         applySettings();
+        saveSettings();
+    });
+    listen(showTabsInTree, "change", () => {
+        savedSettings.showTabsInTree = showTabsInTree.checked;
         saveSettings();
     });
     listen(nestedInput, "change", () => {

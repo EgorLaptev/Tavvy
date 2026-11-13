@@ -61,8 +61,9 @@ export function createTabLists(ctx) {
 
             view.toggle.setAttribute("aria-expanded", String(isOpen));
             view.tabs.classList.toggle("is-closed", !isOpen);
+            view.tabs.hidden = snapshot.settings.showTabsInTree === false;
 
-            if (!isOpen || !reachable) {
+            if (!isOpen || !reachable || view.tabs.hidden) {
                 view.inner.replaceChildren();
                 view.tabs.style.height = "0px";
                 continue;

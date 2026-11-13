@@ -5,6 +5,8 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+- Add a setting to hide tab rows in the group tree while keeping groups, their hierarchy and tab counts visible.
+
 - Present backup restoration in a compact card with file details and show the replacement warning after selecting a valid backup.
 
 - Add an Open backups button beside the backup folder field; open the backup's folder when available in download history, otherwise open Downloads and show the backup subfolder.

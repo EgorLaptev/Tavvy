@@ -58,10 +58,12 @@ export function createUngroupedList(ctx) {
     function render(bounds, used) {
         const expanded = open && !node.hidden;
 
+        tabs.hidden = ctx.snapshot.settings.showTabsInTree === false;
+
         toggle.setAttribute("aria-expanded", String(expanded));
         tabs.classList.toggle("is-closed", !expanded);
 
-        if (!expanded) {
+        if (!expanded || tabs.hidden) {
             inner.replaceChildren();
             tabs.style.height = "0px";
 
