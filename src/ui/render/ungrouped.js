@@ -15,10 +15,14 @@ export function createUngroupedList(ctx) {
         count = element("span", "count");
     const toggle = button(t("groups.show_tabs"), "group-toggle", count, () =>
         animatePanelChange(() => {
+            if (ctx.snapshot.settings.showTabsInTree === false) return;
             open = !open;
             ctx.render();
         }),
     );
+    const countOnly = element("span", "group-count-only");
+
+    countOnly.hidden = true;
 
     toggle.append(icon("m6 4 4 4-4 4", "arrow"));
 
@@ -26,7 +30,7 @@ export function createUngroupedList(ctx) {
         toggle.click(),
     );
 
-    controls.append(header, toggle);
+    controls.append(header, toggle, countOnly);
 
     const tabs = element("div", "tabs is-closed"),
         inner = element("div", "tabs-inner");
@@ -45,6 +49,10 @@ export function createUngroupedList(ctx) {
         title.textContent = t("groups.ungrouped");
         header.setAttribute("aria-label", title.textContent);
         toggle.setAttribute("aria-label", t("groups.show_tabs"));
+        toggle.hidden = ctx.snapshot.settings.showTabsInTree === false;
+        countOnly.hidden = !toggle.hidden;
+        if (toggle.hidden) countOnly.append(count);
+        else toggle.prepend(count);
 
         const total = rows().length;
 

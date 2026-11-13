@@ -67,15 +67,21 @@ export function createGroupList(ctx) {
         colorInput.setAttribute("aria-haspopup", "true");
 
         const count = element("span", "count");
+        const countOnly = element("span", "group-count-only");
+
+        countOnly.hidden = true;
+
         const toggle = button(
             t("groups.show_tabs"),
             "group-toggle",
             count,
-            () =>
+            () => {
+                if (ctx.snapshot.settings.showTabsInTree === false) return;
                 animatePanelChange(() => {
                     toggleExpanded(ctx.opened, group.id, contains);
                     render();
-                }),
+                });
+            },
         );
 
         toggle.setAttribute("aria-expanded", "false");
@@ -89,7 +95,15 @@ export function createGroupList(ctx) {
         );
         const statuses = element("span", "tab-statuses group-statuses");
 
-        controls.append(header, colorInput, add, statuses, spaceLabel, toggle);
+        controls.append(
+            header,
+            colorInput,
+            add,
+            statuses,
+            spaceLabel,
+            toggle,
+            countOnly,
+        );
 
         const tabs = element("div", "tabs is-closed"),
             inner = element("div", "tabs-inner"),
@@ -107,6 +121,7 @@ export function createGroupList(ctx) {
             statuses,
             header,
             count,
+            countOnly,
             marker,
             colorInput,
             toggle,
@@ -170,6 +185,13 @@ export function createGroupList(ctx) {
         const count = String(viewIndex.byGroup.get(group.id)?.length || 0);
 
         if (view.count.textContent !== count) view.count.textContent = count;
+
+        const groupsOnly = snapshot.settings.showTabsInTree === false;
+
+        view.toggle.hidden = groupsOnly;
+        view.countOnly.hidden = !groupsOnly;
+        if (groupsOnly) view.countOnly.append(view.count);
+        else view.toggle.prepend(view.count);
         view.node.classList.toggle(
             "active",
             group.id === snapshot.activeGroupId,
@@ -221,6 +243,10 @@ export function createGroupList(ctx) {
         const query = ctx.search.value.trim().toLocaleLowerCase();
 
         ctx.filterResult = viewIndex.search(query);
+        container.classList.toggle(
+            "groups-only",
+            snapshot.settings.showTabsInTree === false,
+        );
 
         for (const [id, view] of groupViews)
             if (!viewIndex.groups.has(id)) {

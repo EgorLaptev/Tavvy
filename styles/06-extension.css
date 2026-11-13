@@ -521,6 +521,33 @@ html:is([data-marker-style="letters"], [data-marker-style="letters2"])
     display: none;
 }
 
+.extension-mode .groups-only .group > .subgroups {
+    display: block;
+}
+
+.extension-mode .group-toggle[hidden] {
+    display: none;
+}
+
+.group-count-only {
+    display: flex;
+    flex: 0 0 auto;
+    align-self: stretch;
+    align-items: center;
+    justify-content: flex-end;
+
+    min-height: 34px;
+    padding: 0 17px 0 8px;
+
+    line-height: 1;
+
+    pointer-events: none;
+}
+
+.group-count-only[hidden] {
+    display: none;
+}
+
 .extension-mode
     .group:has(> .group-controls > .group-toggle[aria-expanded="true"])
     > .subgroups {
@@ -660,6 +687,12 @@ html:is([data-marker-style="letters"], [data-marker-style="letters2"])
 
 .extension-mode.standard-theme.light-theme .group.active {
     background: rgb(0 0 0 / 0.06);
+}
+
+/* Nested cards share the parent's background in every theme. */
+.extension-mode .groups .subgroups > .group,
+.extension-mode .groups .subgroups > .group.active {
+    background: transparent;
 }
 
 /* Settings are a full browser tab; popup size controls affect only the popup. */

@@ -59,6 +59,16 @@ test("tab tree setting hides rows, preserves counts and restores rows when enabl
         );
         await pause(100);
         assert.equal(doc.querySelectorAll(".tab-row").length, 0);
+        assert.ok(
+            [
+                ...doc.querySelectorAll(
+                    ".group > .group-controls > .group-toggle",
+                ),
+            ].every((button) => button.hidden),
+        );
+        assert.ok(
+            doc.querySelector(".groups").classList.contains("groups-only"),
+        );
         assert.deepEqual(
             [...doc.querySelectorAll(".group-controls .count")].map(
                 (node) => node.textContent,
@@ -76,6 +86,13 @@ test("tab tree setting hides rows, preserves counts and restores rows when enabl
         );
         await pause(100);
         assert.ok(doc.querySelectorAll(".tab-row").length > 0);
+        assert.ok(
+            [
+                ...doc.querySelectorAll(
+                    ".group > .group-controls > .group-toggle",
+                ),
+            ].every((button) => !button.hidden),
+        );
     } finally {
         f.close();
     }

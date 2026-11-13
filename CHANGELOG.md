@@ -5,7 +5,9 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
-- Add a setting to hide tab rows in the group tree while keeping groups, their hierarchy and tab counts visible.
+- Remove the separate background from nested groups so they share their parent's background in every theme.
+
+- Add a setting to hide tab rows in the group tree while keeping groups, their hierarchy and tab counts visible. Hide expansion buttons in this mode and show the full group hierarchy without collapsing.
 
 - Present backup restoration in a compact card with file details and show the replacement warning after selecting a valid backup.
 
