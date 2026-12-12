@@ -24,7 +24,7 @@ if (
     } else if (hookPath && hookPath !== ".githooks") {
         console.log(`Existing Git hook path '${hookPath}' was left unchanged.`);
     } else {
-        for (const hook of ["pre-commit"])
+        for (const hook of ["pre-commit", "commit-msg", "pre-push"])
             await chmod(
                 new URL(`../.githooks/${hook}`, import.meta.url),
                 0o755,
@@ -43,7 +43,7 @@ if (
             );
             process.exitCode = 1;
         } else {
-            console.log("Git pre-commit hook installed.");
+            console.log("Git hooks installed.");
         }
     }
 }
