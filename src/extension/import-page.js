@@ -23,6 +23,7 @@ const input = document.querySelector("input[type=file]");
 const status = document.querySelector("#status");
 const retry = document.querySelector("#retry");
 const done = document.querySelector("#done");
+let needsPermission = false;
 let file,
     busy = false;
 const requestedWindow = Number(
@@ -73,6 +74,16 @@ async function importFile() {
         const data = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
 
         if (data.format === "tavvy-backup") {
+            if (
+                data.spaces?.length &&
+                !(await browser.permissions.contains({
+                    permissions: ["cookies"],
+                }))
+            ) {
+                needsPermission = true;
+                throw new Error(t("spaces.restore_permission"));
+            }
+
             await command({ type: "importBackup", backup: data });
             status.textContent =
                 t("import_page.backup_restored") +
@@ -144,10 +155,23 @@ async function importFile() {
 }
 
 input.addEventListener("change", () => {
+    needsPermission = false;
     file = input.files[0];
     if (file) importFile();
 });
-retry.addEventListener("click", importFile);
+retry.addEventListener("click", async () => {
+    if (needsPermission) {
+        if (
+            !(await browser.permissions
+                .request({ permissions: ["cookies"] })
+                .catch(() => false))
+        )
+            return;
+        needsPermission = false;
+    }
+
+    await importFile();
+});
 done.addEventListener("click", async () => {
     const tab = await browser.tabs.getCurrent();
 

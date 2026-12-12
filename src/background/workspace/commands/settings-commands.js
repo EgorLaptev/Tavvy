@@ -34,7 +34,11 @@ export function createSettingsCommands(ctx) {
     }
 
     async function saveSettings(command) {
-        const next = normalizeSettings(command.settings);
+        const next = normalizeSettings(
+            command.patch
+                ? { ...store.state.settings, ...command.settings }
+                : command.settings,
+        );
         const previous = normalizeSettings(store.state.settings);
         const wasGrouped = !!store.state.settings?.groupPinnedTabs;
 

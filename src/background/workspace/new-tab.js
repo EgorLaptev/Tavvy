@@ -95,6 +95,7 @@ export function createNewTabHandler(ctx) {
 
     async function handle(tab, watch) {
         await store.ready;
+        if (store.recovery) return;
         if (await browserApi.sessions.getTabValue(tab.id, TAB_GROUP)) return;
 
         const groupId = await ctx.activeGroupId(tab.windowId);

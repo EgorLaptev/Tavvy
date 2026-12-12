@@ -62,6 +62,8 @@ export function fixture() {
             getTabValue: async (id, key) => tags.get(`${id}:${key}`),
             setTabValue: async (id, key, value) =>
                 tags.set(`${id}:${key}`, value),
+            removeWindowValue: async (id, key) =>
+                windows.delete(id + ":" + key),
             getWindowValue: async (id, key) => windows.get(`${id}:${key}`),
             setWindowValue: async (id, key, value) =>
                 windows.set(`${id}:${key}`, value),

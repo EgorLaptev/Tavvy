@@ -66,10 +66,12 @@ export function createBackupManager(browser, service, notify = () => {}) {
             let url;
 
             try {
-                const backup = await service.dispatch(
-                    { type: "exportBackup" },
+                const safety = fresh && !automatic;
+                const result = await service.dispatch(
+                    { type: "exportBackup", safety },
                     windowId,
                 );
+                const backup = safety ? result.backup : result;
                 const folder = normalizeSettings(await settings()).backupFolder;
 
                 url = URL.createObjectURL(
@@ -110,6 +112,8 @@ export function createBackupManager(browser, service, notify = () => {}) {
                         );
                     }
                 }
+
+                return safety ? result.protection : undefined;
             } catch (error) {
                 await saveStatus({ ...(await status()), error: error.message });
                 throw error;

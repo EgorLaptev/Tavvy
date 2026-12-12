@@ -183,6 +183,7 @@
         "nimble_nuthatch": "Nimble Nuthatch"
     },
     "errors": {
+        "missing_workspace": "Faltan los datos de grupos de Tavvy. Restaura una copia de seguridad.",
         "tab_is_closed": "La pestaña está cerrada",
         "invalid_activation_parameters": "Parámetros de activación no válidos",
         "complete_initial_setup": "Completa primero la configuración de Tavvy",

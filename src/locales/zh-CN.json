@@ -183,6 +183,7 @@
         "nimble_nuthatch": "Nimble Nuthatch"
     },
     "errors": {
+        "missing_workspace": "找不到 Tavvy 分组数据。请从备份恢复。",
         "tab_is_closed": "标签页已关闭",
         "invalid_activation_parameters": "激活参数无效",
         "complete_initial_setup": "请先完成 Tavvy 的初始设置",

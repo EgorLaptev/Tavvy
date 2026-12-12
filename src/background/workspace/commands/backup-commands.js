@@ -1,67 +1,107 @@
 import { normalizeSettings } from "../../../domain/settings.js";
 import { parseTavvyBackup } from "../../../domain/tavvy-backup.js";
 import { parseStgBackup, stgFingerprint } from "../../../domain/stg-import.js";
-import {
-    INBOX_ID,
-    defaultInbox,
-    findGroup,
-    hasGroup,
-} from "../../../domain/group-tree.js";
+import { INBOX_ID, defaultInbox } from "../../../domain/group-tree.js";
 import { DEFAULT_SPACE_ID, spaceIcon } from "../../../domain/spaces.js";
-import {
-    BACKUP_SAFE_URL,
-    needsPlaceholder,
-    placeholderUrl,
-    readPlaceholder,
-} from "../../../domain/urls.js";
-import { TAB_GROUP, TAB_IMPORT_MARKER, TAB_IMPORT_METADATA } from "../keys.js";
-
-const MAX_ARCHIVE = 200;
+import { BACKUP_SAFE_URL, readPlaceholder } from "../../../domain/urls.js";
+import { TAB_IMPORT_MARKER } from "../keys.js";
+import { restoreWorkspace } from "../restore-workspace.js";
 
 /** Backup export, Tavvy backup restore and Simple Tab Groups import. */
 export function createBackupCommands(ctx) {
     const { api, store, browserApi } = ctx;
 
-    /** Opens a saved URL; pages an extension cannot open get a placeholder. */
-    function restorableUrl(url, title) {
-        return needsPlaceholder(url)
-            ? placeholderUrl(api.runtime.getURL("local-file.html"), url, title)
-            : url;
+    async function recoveryTabs() {
+        const ownPages = api.runtime.getURL("");
+
+        return (await api.tabs.query({ windowType: "normal" })).filter(
+            (tab) =>
+                !tab.incognito &&
+                tab.url &&
+                (!tab.url.startsWith(ownPages) || readPlaceholder(tab.url)),
+        );
     }
 
-    async function exportBackup() {
-        const records = await ctx.scan();
+    /** The safety download returns its covered IDs separately from the portable JSON. */
+    async function exportBackup(command) {
+        const records = store.recovery
+            ? await recoveryTabs()
+            : await ctx.scan();
         const state = store.state;
+        const identities = state.spaces.length
+            ? await ctx.listContainers()
+            : [];
+        const spaces = state.spaces.map((space) => {
+            const identity = identities.find(
+                (item) => item.cookieStoreId === space.cookieStoreId,
+            );
+            const icon = identity?.icon || space.icon;
+
+            return {
+                id: space.id,
+                name: identity?.name || space.name,
+                ...(icon ? { icon: spaceIcon(icon) } : {}),
+            };
+        });
+        const ids = new Set(state.groups.map((group) => group.id));
         const serialize = (entry) => ({
-            groupId: hasGroup(state.groups, entry.groupId)
-                ? entry.groupId
-                : INBOX_ID,
+            groupId: ids.has(entry.groupId) ? entry.groupId : INBOX_ID,
             title: entry.title,
             url: readPlaceholder(entry.url)?.url ?? entry.url,
             pinned: !!(entry.pinned || entry.managedPinned),
             ...(entry.closedAt ? { closedAt: entry.closedAt } : {}),
         });
-        const safe = (entry) => BACKUP_SAFE_URL.test(entry.url);
-        const withSpaces = state.spaces.length > 0;
+        const safe = (entry) =>
+            typeof entry.url === "string" && BACKUP_SAFE_URL.test(entry.url);
+        const protection = [];
+        const tabs = [];
 
-        return {
+        for (const record of records) {
+            const entry = serialize(record);
+
+            if (!safe(entry)) continue;
+            tabs.push(entry);
+            if (command.safety)
+                protection.push({
+                    id: record.id,
+                    url: record.url,
+                    windowId: record.windowId,
+                });
+        }
+
+        if (store.recovery) {
+            const live = new Map(records.map((tab) => [tab.id, tab.url]));
+
+            for (const tab of Object.values(state.known)) {
+                if (!tab || live.get(tab.id) === tab.url) continue;
+
+                const entry = serialize(tab);
+
+                if (safe(entry)) tabs.push(entry);
+            }
+        }
+
+        for (const tab of await ctx.pendingClosedTabs()) {
+            const entry = serialize(tab);
+
+            if (safe(entry)) tabs.push(entry);
+        }
+
+        const backup = {
             format: "tavvy-backup",
-            version: withSpaces ? 2 : 1,
+            version: spaces.length ? 2 : 1,
             createdAt: new Date().toISOString(),
             groups: structuredClone(state.groups),
-            ...(withSpaces
-                ? {
-                      spaces: state.spaces.map(({ id, name, icon }) => ({
-                          id,
-                          name,
-                          ...(icon ? { icon: spaceIcon(icon) } : {}),
-                      })),
-                  }
-                : {}),
-            tabs: records.map(serialize).filter(safe),
+            ...(spaces.length ? { spaces } : {}),
+            tabs,
             archive: state.archive.map(serialize).filter(safe),
             settings: normalizeSettings(state.settings),
         };
+
+        // Apply the same structural limits to downloads and imports.
+        parseTavvyBackup(backup);
+
+        return command.safety ? { backup, protection } : backup;
     }
 
     /** Maps each backup space to the single unassigned Firefox container with the same name. */
@@ -110,274 +150,171 @@ export function createBackupCommands(ctx) {
         return { mapping, restored };
     }
 
-    /** Tabs an import replaces: everything except Tavvy's own pages (placeholders are ordinary tabs). */
-    async function existingTabs() {
+    /** Close only tabs that were present, unchanged and represented in the safety file. */
+    async function existingTabs(protection) {
         const ownPages = api.runtime.getURL("");
+        const records = store.recovery
+            ? await recoveryTabs()
+            : await ctx.scan();
+        const covered =
+            protection && new Map(protection.map((tab) => [tab.id, tab]));
 
-        return (await ctx.scan()).filter(
-            (tab) => !tab.url.startsWith(ownPages) || readPlaceholder(tab.url),
-        );
-    }
+        return records.filter((tab) => {
+            const saved = covered?.get(tab.id);
 
-    /**
-     * An import replaces the whole workspace, like Simple Tab Groups: the tabs that existed
-     * before (pinned ones included — the backup brings its own) are closed in every window. Each window is first switched to a group with a
-     * tab of its own, so Firefox never closes a window whose last tab goes away.
-     */
-    async function replacePreviousTabs(
-        previous,
-        importWindowId,
-        importGroupId,
-        importTabId,
-    ) {
-        const previousIds = new Set(previous.map((tab) => tab.id));
-        const windows = new Set([
-            importWindowId,
-            ...previous.map((tab) => tab.windowId),
-        ]);
-
-        for (const windowId of windows) {
-            const groupId =
-                windowId === importWindowId ? importGroupId : INBOX_ID;
-            const preferred = windowId === importWindowId ? importTabId : null;
-            const tabId =
-                preferred ?? (await ctx.createTabInGroup(windowId, groupId)).id;
-
-            await ctx.activate(windowId, groupId, tabId);
-        }
-
-        for (const tabId of previousIds)
-            await ctx.closeTab(tabId).catch(() => {});
-    }
-
-    /** The group to show after an import and one of its tabs (if any were imported). */
-    function firstImported(created) {
-        const first = created.find((entry) => !entry.pinned);
-
-        return first
-            ? { groupId: first.groupId, tabId: first.tabId }
-            : { groupId: INBOX_ID, tabId: null };
+            return (
+                (!covered ||
+                    (saved?.url === tab.url &&
+                        saved.windowId === tab.windowId)) &&
+                (!tab.url.startsWith(ownPages) || readPlaceholder(tab.url))
+            );
+        });
     }
 
     async function importBackup(command, windowId) {
         const plan = parseTavvyBackup(command.backup);
-        const { mapping: spaceMapping, restored } = await matchBackupSpaces(
-            plan.spaces,
-        );
-        const previous = await existingTabs();
-
-        await ctx.forgetClosedTabs();
-
+        const { mapping, restored } = await matchBackupSpaces(plan.spaces);
         const ids = new Map(
-            plan.groups.map((g) => [
-                g.id,
-                g.id === INBOX_ID ? INBOX_ID : ctx.newId(),
+            plan.groups.map((group) => [
+                group.id,
+                group.id === INBOX_ID ? INBOX_ID : ctx.newId(),
             ]),
         );
-        const state = store.state;
-
-        state.spaces = restored;
-        state.groups = plan.groups.map((g) => ({
-            id: ids.get(g.id),
-            title: g.title,
-            color: g.color,
-            parentId: g.parentId ? ids.get(g.parentId) : null,
-            ...(g.spaceId ? { spaceId: spaceMapping.get(g.spaceId) } : {}),
+        const groups = plan.groups.map((group) => ({
+            ...group,
+            id: ids.get(group.id),
+            parentId: group.parentId ? ids.get(group.parentId) : null,
+            ...(group.spaceId ? { spaceId: mapping.get(group.spaceId) } : {}),
         }));
-        if (!hasGroup(state.groups, INBOX_ID))
-            state.groups.unshift(defaultInbox());
-        state.archive = [];
-        state.imports = {};
-        await store.save();
 
-        const created = [];
+        if (!ids.has(INBOX_ID)) groups.unshift(defaultInbox());
 
-        for (const entry of plan.tabs) {
-            const groupId = ids.get(entry.groupId);
-            const url = restorableUrl(entry.url, entry.title);
-            const tab = await api.tabs.create({
-                windowId,
-                active: false,
-                pinned: entry.pinned,
-                ...(await ctx.tabOptionsForGroup(
-                    findGroup(state.groups, groupId),
-                )),
-                ...(url === "about:newtab" ? {} : { url }),
-                ...(!entry.pinned && !url.startsWith("about:")
-                    ? { discarded: true, title: entry.title }
-                    : {}),
-            });
-
-            await api.sessions.setTabValue(tab.id, TAB_GROUP, groupId);
-            await api.sessions.setTabValue(tab.id, TAB_IMPORT_METADATA, {
-                title: entry.title,
-            });
-            created.push({ tabId: tab.id, groupId, pinned: entry.pinned });
-        }
-
-        for (const entry of plan.archive)
-            state.archive.push({
+        const remap = (entry) => ({
+            ...entry,
+            groupId: ids.get(entry.groupId),
+        });
+        const next = {
+            ...store.state,
+            groups,
+            spaces: restored,
+            imports: {},
+            settings: plan.settings,
+            archive: plan.archive.map((entry) => ({
+                ...remap(entry),
                 id: ctx.newId(),
-                groupId: ids.get(entry.groupId),
-                title: entry.title,
-                url: entry.url,
-                closedAt: entry.closedAt,
-            });
-        state.archive = state.archive.slice(0, MAX_ARCHIVE);
-        state.settings = plan.settings;
-        await store.save();
+            })),
+        };
 
-        const shown = firstImported(created);
-
-        await replacePreviousTabs(
-            previous,
+        delete next.importReport;
+        await restoreWorkspace(
+            ctx,
+            next,
+            plan.tabs.map(remap),
+            await existingTabs(command.protection),
             windowId,
-            shown.groupId,
-            shown.tabId,
         );
     }
 
-    /** Resumable: progress is stored per backup fingerprint and tabs carry an import marker. */
     async function importStg(command, windowId) {
         const plan = parseStgBackup(command.backup);
         const fingerprint = await stgFingerprint(plan);
-        const state = store.state;
+        const job = store.state.imports?.[fingerprint];
+        const resumed = job && !job.complete;
+        const previous = await existingTabs(command.protection);
+        const marked = new Map();
 
-        state.imports ??= {};
+        // Pre-upgrade interrupted imports can have stale "completed" records.
+        // Reuse only a matching live tab, never a progress counter.
+        if (resumed)
+            for (const tab of previous) {
+                if (tab.windowId !== windowId) continue;
 
-        let job = state.imports[fingerprint];
-
-        if (job?.complete) job = null;
-
-        const resuming = !!job;
-
-        if (!job) {
-            const inbox =
-                state.groups.find((group) => group.id === INBOX_ID) ||
-                defaultInbox();
-
-            delete inbox.spaceId;
-            state.groups = [inbox];
-            state.spaces = [];
-            state.archive = [];
-            state.imports = {};
-            job = { groupIds: {}, completed: [], complete: false };
-            await ctx.forgetClosedTabs();
-            state.imports[fingerprint] = job;
-
-            for (const source of plan.groups) {
-                const target = {
-                    id: ctx.newId(),
-                    title: source.title,
-                    color: source.color,
-                    parentId: null,
-                    stgSourceId: source.sourceId,
-                };
-
-                state.groups.push(target);
-                job.groupIds[source.sourceId] = target.id;
-            }
-
-            await store.save();
-        }
-
-        const completed = new Set(job.completed || []);
-        const existingByMarker = new Map();
-        const previous = [];
-
-        // Tabs from an interrupted run of this import carry its marker and are reused.
-        for (const tab of await existingTabs()) {
-            const marker = await api.sessions.getTabValue(
-                tab.id,
-                TAB_IMPORT_MARKER,
-            );
-
-            if (
-                resuming &&
-                typeof marker === "string" &&
-                marker.startsWith(fingerprint + ":")
-            )
-                existingByMarker.set(marker, tab);
-            else previous.push(tab);
-        }
-
-        const created = [];
-
-        async function importTab(record, key, groupId, pinned) {
-            if (completed.has(key)) return;
-
-            const marker = fingerprint + ":" + key;
-            let tab = existingByMarker.get(marker);
-
-            if (!tab) {
-                const url = restorableUrl(record.url, record.title);
-
-                tab = await api.tabs.create({
-                    windowId,
-                    active: false,
-                    pinned,
-                    ...(!pinned &&
-                    url !== "about:newtab" &&
-                    url !== "about:blank"
-                        ? { discarded: true, title: record.title }
-                        : {}),
-                    ...(url === "about:newtab" ? {} : { url }),
-                });
-                await api.sessions.setTabValue(
+                const marker = await api.sessions.getTabValue(
                     tab.id,
                     TAB_IMPORT_MARKER,
-                    marker,
                 );
+
+                if (
+                    typeof marker === "string" &&
+                    marker.startsWith(fingerprint + ":")
+                )
+                    marked.set(marker, tab);
             }
 
-            await api.sessions.setTabValue(tab.id, TAB_GROUP, groupId);
-            await api.sessions.setTabValue(tab.id, TAB_IMPORT_METADATA, {
-                title: record.title,
-                faviconUrl: record.faviconUrl,
-            });
-            // Keep the import window usable meanwhile: imported tabs stay hidden until the end.
-            if (!pinned) await api.tabs.hide([tab.id]);
-            created.push({ tabId: tab.id, groupId, pinned });
-            completed.add(key);
-            job.completed.push(key);
-            if (job.completed.length % 20 === 0) await store.save();
+        const inbox = {
+            ...(store.state.groups.find((group) => group.id === INBOX_ID) ||
+                defaultInbox()),
+            parentId: null,
+        };
+
+        delete inbox.spaceId;
+
+        const groups = [inbox];
+        const entries = [];
+        const reused = new Set();
+
+        function add(record, key, groupId, pinned) {
+            const marker = fingerprint + ":" + key;
+            const tab = marked.get(marker);
+            const entry = { ...record, marker, groupId, pinned };
+
+            if (
+                tab &&
+                tab.groupId === groupId &&
+                (readPlaceholder(tab.url)?.url ?? tab.url) === record.url
+            ) {
+                entry.existingId = tab.id;
+                reused.add(tab.id);
+            }
+
+            entries.push(entry);
         }
 
-        for (const source of plan.groups)
-            for (let index = 0; index < source.tabs.length; index++)
-                await importTab(
-                    source.tabs[index],
-                    `${source.sourceId}:${index}`,
-                    job.groupIds[source.sourceId],
-                    false,
-                );
-        for (let index = 0; index < plan.pinnedTabs.length; index++)
-            await importTab(
-                plan.pinnedTabs[index],
-                `pinned:${index}`,
-                INBOX_ID,
-                true,
+        for (const source of plan.groups) {
+            const id =
+                (resumed &&
+                    Object.hasOwn(job.groupIds ?? {}, source.sourceId) &&
+                    job.groupIds[source.sourceId]) ||
+                ctx.newId();
+
+            groups.push({
+                id,
+                title: source.title,
+                color: source.color,
+                parentId: null,
+                stgSourceId: source.sourceId,
+            });
+            source.tabs.forEach((tab, i) =>
+                add(tab, source.sourceId + ":" + i, id, false),
             );
-        job.complete = true;
-        job.report = {
+        }
+
+        plan.pinnedTabs.forEach((tab, i) =>
+            add(tab, "pinned:" + i, INBOX_ID, true),
+        );
+
+        const report = {
             groups: plan.groups.length,
-            tabs: plan.groups.reduce((n, g) => n + g.tabs.length, 0),
+            tabs: plan.tabCount - plan.pinnedTabs.length,
             pinnedTabs: plan.pinnedTabs.length,
             localFiles: plan.localFiles,
             browserPages: plan.browserPages,
         };
-        state.importReport = job.report;
-        delete job.completed;
-        delete job.groupIds;
-        await store.save();
+        const next = {
+            ...store.state,
+            groups,
+            spaces: [],
+            archive: [],
+            imports: { [fingerprint]: { complete: true, report } },
+            importReport: report,
+        };
 
-        const shown = firstImported(created);
-
-        await replacePreviousTabs(
-            previous,
+        await restoreWorkspace(
+            ctx,
+            next,
+            entries,
+            previous.filter((tab) => !reused.has(tab.id)),
             windowId,
-            shown.groupId,
-            shown.tabId,
         );
     }
 

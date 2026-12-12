@@ -1,3 +1,5 @@
+import { BACKUP_SAFE_URL } from "./urls.js";
+
 // STG backup is untrusted input. Preserve empty groups and duplicate URLs in a group.
 export function parseStgBackup(input) {
     if (
@@ -16,9 +18,7 @@ export function parseStgBackup(input) {
         if (
             !value ||
             typeof value.url !== "string" ||
-            !/^(https?:\/\/|file:\/\/|moz-extension:\/\/[0-9a-f-]{36}\/(?:[^\s]*)$|about:blank$|about:newtab$|about:[a-z0-9-]+(?:[?#][^\s]*)?$)/i.test(
-                value.url,
-            )
+            !BACKUP_SAFE_URL.test(value.url)
         )
             throw new Error("В бэкапе есть неподдерживаемая ссылка");
         if (++total > 10000) throw new Error("Слишком много вкладок");

@@ -50,9 +50,10 @@ notify open popups; snapshot messages do not trigger another notification.
 - `store.js` loads, migrates and saves `tavvy:workspace:v1`, `tavvy:known:v1`
   and the most recently used group (`tavvy:last-active-group:v1`, written for
   older versions only). `firstRun` marks a workspace created in this session,
-  whose windows join the default group until the first refresh. It refuses
-  to start when tab records exist but the workspace is missing, instead of
-  starting from defaults and overwriting real data.
+  whose windows join the default group until the first refresh. When only tab
+  records survive, it blocks normal operations. The recovery button opens the
+  standalone import page. A safety export includes recoverable URLs from both
+  live and saved tabs before a replacement can be written.
 - `window-state.js`, `containers.js`, `tab-scanner.js`, `visibility.js`,
   `activation.js` and `snapshot.js` hold the shared building blocks.
 - `reconciler.js` reacts to Firefox events, `new-tab.js` replaces new tabs in
@@ -90,7 +91,8 @@ notify open popups; snapshot messages do not trigger another notification.
   window showing their group, else the last focused one. With no window left,
   they are recreated at the next start, after a delay that lets Firefox finish
   its own session restore; a saved tab is skipped when an open tab of the same
-  group has the same address. Blank tabs, tabs without a group and global
+  group has the same address and container. Failed reopen attempts remain
+  queued for the next refresh. Blank tabs, tabs without a group and global
   pinned tabs are not kept. Imports discard the saved tabs.
 - A tab dragged into another window joins that window's group. A tab dragged
   into a window without a group, including a window torn off for it, loses its
@@ -273,10 +275,13 @@ before `discard`, so caching does not weaken the safety check.
 
 The background restore manager validates the input and waits for a fresh Tavvy
 backup download to complete before importing; a failed backup leaves everything
-unchanged. Like Simple Tab Groups, a restore or STG import then replaces the
-whole workspace: groups are replaced and the tabs that existed before, pinned
-ones included, are closed in every window. Each window is first switched to a
-group with a tab of its own (the import window to the first imported group,
-other windows to a new tab in the default group), so Firefox never closes a
-window. Tavvy's own pages, such as the import page, are kept. Firefox session
-state such as unsaved forms is not part of the JSON backup.
+unchanged. The safety export captures a temporary list of tab IDs, windows and
+URLs. Only unchanged tabs on that list are closed, including pinned tabs. IDs
+stay out of the downloaded file.
+
+Both import formats prepare replacement tabs and window selections before writing
+the workspace and clearing pending closed tabs together. A preparation failure
+restores selections and removes temporary tabs. After the write, old tabs are
+closed individually. A browser shutdown or a failed close during cleanup may
+leave extra tabs. Tavvy's own pages are kept. Firefox session state such as
+unsaved forms is not part of the JSON backup.

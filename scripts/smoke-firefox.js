@@ -306,11 +306,13 @@ await build({
  const missingIdentity=await browser.contextualIdentities.create({name:'Missing smoke container',icon:'fingerprint',color:'blue'});
  state=await command({type:'activateSpace',spaceId:'container:'+missingIdentity.cookieStoreId});const missingSpace=state.activeSpaceId;
  await command({type:'createGroup',title:'Recovered smoke group',spaceId:missingSpace});await command({type:'activateSpace',spaceId:'default'});
- await browser.contextualIdentities.remove(missingIdentity.cookieStoreId);
  const replacement=await browser.contextualIdentities.create({name:'Existing smoke replacement',icon:'tree',color:'blue'});
+ await browser.contextualIdentities.remove(missingIdentity.cookieStoreId);
  state=await command({type:'snapshot'});check(state.spaces.find(item=>item.id===missingSpace)?.unavailable,'removed container is marked unavailable');
  const recoveredGroup=state.groups.find(item=>item.title==='Recovered smoke group');
- for(let attempt=0;attempt<100&&!ui.querySelector('[data-group-id="'+recoveredGroup.id+'"]');attempt++)await new Promise(resolve=>setTimeout(resolve,50));
+ const missingLabel=()=>ui.querySelector('[data-group-id="'+recoveredGroup.id+'"] .group-space-label')?.title.startsWith(missingIdentity.name+':');
+ for(let attempt=0;attempt<100&&!missingLabel();attempt++)await new Promise(resolve=>setTimeout(resolve,50));
+ check(missingLabel(),'open popup reflects container removal');
  ui.querySelector('[data-group-id="'+recoveredGroup.id+'"] > .group-controls').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
  const rebind=ui.querySelector('.group-context-move');check(Boolean(rebind),'missing space offers reconnection');rebind.click();
  const replacementOption=[...ui.querySelectorAll('.group-context-submenu [role="menuitem"]')].find(item=>item.textContent.includes('Existing smoke replacement')&&item.textContent!=='Existing smoke replacement');
@@ -344,6 +346,20 @@ await build({
  const stress=await stressResult;check(resumedHiddenStress,'hidden virtualized page resumes after returning');check(stress.ok,stress.error||'1000-tab renderer: bounded DOM, last row reachable, 100 open/close cycles, listener cleanup');await browser.tabs.remove(backgroundTab.id);results.push('stress metrics: '+JSON.stringify(stress));
  const restoreWindow=await browser.windows.create({url:'http://127.0.0.1:${port}/before-restore',focused:false});
  const oldRestoreTab=restoreWindow.tabs[0].id;
+ // windows.create can return before the initial about:blank has navigated. Only
+ // a tab already covered at its final URL should be closed by a restore.
+ const beforeUrl='http://127.0.0.1:${port}/before-restore';
+ let covered=false;
+ for(let attempt=0;attempt<100;attempt++){
+    const current=await browser.tabs.get(oldRestoreTab);
+    if(current.status==='complete'&&current.url===beforeUrl){
+        const exported=await command({type:'exportBackup'});
+        covered=exported.tabs.some(tab=>tab.url===beforeUrl);
+        if(covered)break;
+    }
+    await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ check(covered,'old tab has finished loading and is included in backup before restore');
  const beforeDownloads=(await browser.downloads.search({})).length;
  const replaceBackup={version:'5.3.2',groups:[{id:65432,title:'Replace smoke',tabs:[{url:'http://127.0.0.1:${port}/after-restore',title:'Restored tab'}]}]};
  const replaceResult=await browser.runtime.sendMessage({channel:'tavvy-command',windowId:restoreWindow.id,command:{type:'importStg',backup:replaceBackup,closeExistingTabs:true}});

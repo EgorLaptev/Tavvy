@@ -35,6 +35,7 @@ export function mountBackupRestore({
     importButton,
     backupNotice,
     onRestoreBackup,
+    requestRestorePermission,
     waitForSave,
     onSettingsRestored,
 }) {
@@ -185,6 +186,8 @@ export function mountBackupRestore({
         try {
             const data = selectedData;
 
+            if (data.format === "tavvy-backup" && data.spaces?.length)
+                await requestRestorePermission();
             await waitForSave();
 
             const restored = await onRestoreBackup(data);

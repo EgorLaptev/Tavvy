@@ -146,7 +146,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
         if (message.command.type !== "snapshot") notify();
 
         return { ok: true, snapshot: snapshot };
-    })().catch((error) => ({ ok: false, error: error.message }));
+    })().catch((error) => ({
+        ok: false,
+        error: error.message,
+        recovery: error.recovery === true,
+    }));
 });
 
 browser.alarms.onAlarm.addListener((alarm) =>

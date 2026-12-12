@@ -1,4 +1,4 @@
-import { translateText } from "../locales/index.js";
+import { t, translateText } from "../locales/index.js";
 
 /**
  * Callbacks that connect the settings view to the background: the settings repository,
@@ -47,6 +47,13 @@ export function settingsOptions(ctx, { onLanguageChange }) {
                   return result.status;
               },
         onImportGroups: (backup) => ctx.run({ type: "importStg", backup }),
+        async requestRestorePermission() {
+            if (
+                !ctx.snapshot.spacePermission &&
+                !(await api.permissions?.request({ permissions: ["cookies"] }))
+            )
+                throw new Error(t("spaces.restore_permission"));
+        },
         onRestoreBackup: demo
             ? null
             : async (backup) => {
@@ -82,8 +89,12 @@ export function settingsOptions(ctx, { onLanguageChange }) {
                       }),
         repository: {
             read: () => ctx.snapshot.settings,
-            write: (settings) => {
-                return ctx.run({ type: "saveSettings", settings });
+            write: (settings, changes) => {
+                return ctx.run({
+                    type: "saveSettings",
+                    settings: changes ?? settings,
+                    patch: !!changes,
+                });
             },
         },
     };

@@ -30,8 +30,13 @@ export function createCommandClient(ctx) {
         const result = await send(command);
 
         if (!result?.ok)
-            throw new Error(
-                translateText(result?.error || "Фоновый процесс недоступен"),
+            throw Object.assign(
+                new Error(
+                    translateText(
+                        result?.error || "Фоновый процесс недоступен",
+                    ),
+                ),
+                { recovery: result?.recovery },
             );
 
         return result.snapshot;

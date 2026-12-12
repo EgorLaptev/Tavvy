@@ -9,6 +9,8 @@ const KNOWN_FIELDS = [
     "title",
     "url",
     "faviconUrl",
+    "cookieStoreId",
+    "managedPinned",
     "pinned",
 ];
 
@@ -20,7 +22,8 @@ export function createTabScanner(ctx) {
     const { api, index, store } = ctx;
     let cache,
         stamp,
-        orderVersion = 0;
+        orderVersion = 0,
+        lastOrder;
     let byId = new Map();
     /** Tabs being replaced by the new-tab handler; hidden from scans meanwhile. */
     const pendingNewTabs = new Set();
@@ -152,8 +155,9 @@ export function createTabScanner(ctx) {
             ":" +
             state.groups.map((group) => group.id).join(",");
 
-        if (cache && stamp === nextStamp) return cache;
+        if (!pendingNewTabs.size && cache && stamp === nextStamp) return cache;
 
+        const deciding = pendingNewTabs.size > 0;
         const nextOrderVersion = index.orderVersion;
         const validGroups = new Set(state.groups.map((group) => group.id));
         const windowGroups = new Map();
@@ -167,10 +171,17 @@ export function createTabScanner(ctx) {
         for (const key of store.knownIds())
             if (!live.has(Number(key)) && !index.removed.has(Number(key)))
                 store.forget(key);
-        cache = records.filter(Boolean);
+
+        const next = records.filter(Boolean);
+        const membershipChanged =
+            next.length !== byId.size || next.some((tab) => !byId.has(tab.id));
+
+        cache = next;
         byId = new Map(cache.map((record) => [record.id, record]));
-        stamp = nextStamp;
-        orderVersion = nextOrderVersion;
+        // A pending container decision can finish without a Firefox tab delta.
+        stamp = deciding || pendingNewTabs.size ? undefined : nextStamp;
+        if (lastOrder !== nextOrderVersion || membershipChanged) orderVersion++;
+        lastOrder = nextOrderVersion;
 
         return cache;
     }

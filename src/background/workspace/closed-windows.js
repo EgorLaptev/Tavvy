@@ -13,7 +13,8 @@ import { TABS_TO_RESTORE_KEY, TAB_GROUP, TAB_IMPORT_METADATA } from "./keys.js";
  */
 export const STARTUP_RESTORE_DELAY_MS = 5000;
 
-const key = (groupId, url) => groupId + "\n" + url;
+const key = ({ groupId, url, cookieStoreId }) =>
+    JSON.stringify([groupId, url, cookieStoreId || "firefox-default"]);
 
 /**
  * Closing a window closes every tab in it, including the hidden tabs of other groups.
@@ -56,6 +57,8 @@ export function createClosedWindows(ctx) {
         const entry = {
             windowId: tab.windowId,
             groupId: tab.groupId,
+            cookieStoreId: tab.cookieStoreId,
+            pinned: !!(tab.pinned || tab.managedPinned),
             url: tab.url,
             title: tab.title || "",
             faviconUrl: tab.faviconUrl || "",
@@ -94,31 +97,37 @@ export function createClosedWindows(ctx) {
                       entry.url,
                       entry.title,
                   );
-        let container = {};
-
-        try {
-            container = await ctx.tabOptionsForGroup(
-                findGroup(store.state.groups, entry.groupId),
-            );
-        } catch {
-            // The group's container is gone: keep the tab without it rather than lose it.
-        }
-
+        // Older records have only the group. Never silently change a known container.
+        const container = entry.cookieStoreId
+            ? entry.cookieStoreId === "firefox-default"
+                ? {}
+                : { cookieStoreId: entry.cookieStoreId }
+            : await ctx.tabOptionsForGroup(
+                  findGroup(store.state.groups, entry.groupId),
+              );
+        const pinned =
+            !!entry.pinned && !!store.state.settings?.groupPinnedTabs;
         const tab = await api.tabs.create({
             windowId,
             active: false,
             url,
             ...container,
-            ...(url.startsWith("about:")
+            pinned,
+            ...(pinned || url.startsWith("about:")
                 ? {}
                 : { discarded: true, title: entry.title }),
         });
 
-        await api.sessions.setTabValue(tab.id, TAB_GROUP, entry.groupId);
-        await api.sessions.setTabValue(tab.id, TAB_IMPORT_METADATA, {
-            title: entry.title,
-            faviconUrl: entry.faviconUrl,
-        });
+        try {
+            await api.sessions.setTabValue(tab.id, TAB_GROUP, entry.groupId);
+            await api.sessions.setTabValue(tab.id, TAB_IMPORT_METADATA, {
+                title: entry.title,
+                faviconUrl: entry.faviconUrl,
+            });
+        } catch (error) {
+            await ctx.closeTab(tab.id).catch(console.error);
+            throw error;
+        }
     }
 
     /**
@@ -141,10 +150,7 @@ export function createClosedWindows(ctx) {
         const open = new Map();
 
         for (const tab of records)
-            open.set(
-                key(tab.groupId, tab.url),
-                (open.get(key(tab.groupId, tab.url)) || 0) + 1,
-            );
+            open.set(key(tab), (open.get(key(tab)) || 0) + 1);
 
         const windowGroups = new Map();
 
@@ -152,15 +158,19 @@ export function createClosedWindows(ctx) {
             windowGroups.set(windowId, await ctx.activeGroupId(windowId));
 
         let created = false;
+        const completed = new Set();
 
         for (const entry of ready) {
-            entries.splice(entries.indexOf(entry), 1);
-            if (!hasGroup(store.state.groups, entry.groupId)) continue;
+            if (!hasGroup(store.state.groups, entry.groupId)) {
+                completed.add(entry);
+                continue;
+            }
 
-            const count = open.get(key(entry.groupId, entry.url)) || 0;
+            const count = open.get(key(entry)) || 0;
 
             if (count) {
-                open.set(key(entry.groupId, entry.url), count - 1);
+                completed.add(entry);
+                open.set(key(entry), count - 1);
                 continue;
             }
 
@@ -169,6 +179,7 @@ export function createClosedWindows(ctx) {
                     entry,
                     await targetWindow(records, entry.groupId, windowGroups),
                 );
+                completed.add(entry);
                 created = true;
             } catch (error) {
                 console.error(
@@ -178,7 +189,10 @@ export function createClosedWindows(ctx) {
             }
         }
 
-        await persist();
+        if (completed.size) {
+            entries = entries.filter((entry) => !completed.has(entry));
+            await persist();
+        }
 
         return created;
     }
@@ -187,12 +201,12 @@ export function createClosedWindows(ctx) {
     const closedTabsChanges = () => ({ [TABS_TO_RESTORE_KEY]: entries });
 
     /** An import replaces all groups: tabs of earlier closed windows must not come back. */
-    async function forgetClosedTabs() {
+    function forgetClosedTabs() {
         entries = [];
-        await persist();
     }
 
     return {
+        pendingClosedTabs: load,
         keepClosedTab,
         closedTabsChanges,
         restoreClosedTabs,

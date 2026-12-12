@@ -1,3 +1,5 @@
+import { INBOX_ID } from "./group-tree.js";
+import { BACKUP_SAFE_URL } from "./urls.js";
 import { normalizeSettings } from "./settings.js";
 import { DEFAULT_SPACE_ID, SPACE_ICONS } from "./spaces.js";
 
@@ -9,11 +11,17 @@ export function parseTavvyBackup(data) {
         !Array.isArray(data.groups) ||
         !Array.isArray(data.tabs) ||
         !Array.isArray(data.archive) ||
-        data.groups.length > 1000 ||
-        data.tabs.length > 10000 ||
         data.archive.length > 200
     )
         throw new Error("Повреждённый или неподдерживаемый бэкап Tavvy");
+    // STG allows 1000 groups. Tavvy also adds its own default group.
+    if (
+        data.groups.length > 1001 ||
+        (data.groups.length === 1001 &&
+            !data.groups.some((group) => group?.id === INBOX_ID))
+    )
+        throw new Error("Слишком много групп");
+    if (data.tabs.length > 10000) throw new Error("Слишком много вкладок");
     if (
         (data.version === 2 && !Array.isArray(data.spaces)) ||
         (data.version === 1 && data.spaces !== undefined)
@@ -92,14 +100,11 @@ export function parseTavvyBackup(data) {
         }
     }
 
-    const safe =
-        /^(https?:\/\/|file:\/\/|moz-extension:\/\/[0-9a-f-]{36}\/(?:[^\s]*)$|about:blank$|about:newtab$|about:[a-z0-9-]+(?:[?#][^\s]*)?$)/i;
-
     function entry(t) {
         if (
             !t ||
             typeof t.url !== "string" ||
-            !safe.test(t.url) ||
+            !BACKUP_SAFE_URL.test(t.url) ||
             !ids.has(t.groupId)
         )
             throw new Error("Повреждены данные вкладки");

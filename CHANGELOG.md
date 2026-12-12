@@ -5,6 +5,11 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+- Prepare all replacement tabs before switching workspaces. Keep tabs opened or navigated during a safety backup and recover missing tabs when retrying an interrupted STG import.
+- Offer recovery from a backup when group data is missing. Refresh open panels when Firefox containers change, use current container names in backups and request container access during restore.
+- Keep tab containers and grouped pins when restoring closed windows and retry failed tabs on later refreshes.
+- Refresh the group list after navigating away from Tavvy pages and preserve unrelated settings changed in another window.
+
 ## 0.3.4 — Nimble Nuthatch — 2026-12-12
 
 - Remove the separate background from nested groups so they share their parent's background in every theme.

@@ -11,7 +11,7 @@ Tavvy brings tabs together in nested groups, so you can switch between projects,
 - **Organize your tabs:** create nested groups, search, and drag tabs or groups into place.
 - **Move tabs quickly:** right-click a Firefox tab to send it to a Tavvy group without switching groups.
 - **Make it yours:** choose a theme, group markers, popup size, and interface language. Tavvy is available in English, Russian, Simplified Chinese, Spanish, French, and German.
-- **Keep a backup:** save and restore your groups and tabs, or import a Simple Tab Groups backup. Tavvy creates a backup before a restore and lets you choose whether to keep your current tabs.
+- **Keep a backup:** save and restore your groups and tabs, or import a Simple Tab Groups backup. Tavvy saves a safety backup before replacing groups and closing the backed-up tabs in all windows, including pinned tabs. New tabs and tabs that changed address during the download are kept.
 - **Use Firefox containers:** assign a container to each group while keeping all groups in one tree.
 
 ## Installation

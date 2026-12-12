@@ -37,11 +37,13 @@ function compactKnown(known) {
             {
                 id: tab.id,
                 windowId: tab.windowId,
+                cookieStoreId: tab.cookieStoreId,
                 groupId: tab.groupId,
                 title: tab.title,
                 url: tab.url,
                 faviconUrl: tab.faviconUrl,
                 pinned: tab.pinned,
+                managedPinned: tab.managedPinned,
             },
         ]),
     );
@@ -53,6 +55,7 @@ function compactKnown(known) {
  */
 export function createWorkspaceStore(storage) {
     let state;
+    let recovery = false;
     let savedState, savedKnown;
     let knownRevision = 0,
         savedKnownRevision = -1;
@@ -67,11 +70,8 @@ export function createWorkspaceStore(storage) {
 
         // Tab records without a workspace mean the groups were lost or are unreadable.
         // Starting with defaults would let tabs be reassigned and the real data overwritten.
-        if (!stored && Object.keys(known[KNOWN_KEY] || {}).length)
-            throw new Error(
-                "Данные групп Tavvy не найдены. Восстановите резервную копию.",
-            );
-        firstRun = !stored;
+        recovery = !stored && !!Object.keys(known[KNOWN_KEY] || {}).length;
+        firstRun = !stored && !recovery;
         state = migrateWorkspace(stored ?? defaultState());
         if (known[KNOWN_KEY]) state.known = known[KNOWN_KEY];
         lastActiveGroupId =
@@ -90,6 +90,8 @@ export function createWorkspaceStore(storage) {
 
     /** `extra` storage keys are written in the same `storage.set` call. */
     async function save(extra) {
+        if (recovery) return;
+
         const persisted = { ...state };
 
         delete persisted.known;
@@ -117,6 +119,38 @@ export function createWorkspaceStore(storage) {
     return {
         ready,
         save,
+        get recovery() {
+            return recovery;
+        },
+        assertAvailable() {
+            if (recovery)
+                throw Object.assign(
+                    new Error(
+                        "Данные групп Tavvy не найдены. Восстановите резервную копию.",
+                    ),
+                    { recovery: true },
+                );
+        },
+        // Switch only after the new workspace and cleared restore queue are persisted together.
+        async replace(next, extra) {
+            const persisted = { ...next };
+
+            delete persisted.known;
+
+            const serialized = JSON.stringify(persisted);
+
+            await storage.set({
+                ...extra,
+                [WORKSPACE_KEY]: persisted,
+                [KNOWN_KEY]: {},
+            });
+            state = { ...persisted, known: {} };
+            savedState = serialized;
+            savedKnown = "{}";
+            savedKnownRevision = knownRevision;
+            recovery = false;
+            firstRun = false;
+        },
         get state() {
             return state;
         },

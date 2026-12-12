@@ -183,6 +183,7 @@
         "nimble_nuthatch": "Шустрый поползень"
     },
     "errors": {
+        "missing_workspace": "Данные групп Tavvy не найдены. Восстановите резервную копию.",
         "tab_is_closed": "Вкладка закрыта",
         "invalid_activation_parameters": "Некорректные параметры активации",
         "complete_initial_setup": "Сначала завершите начальную настройку Tavvy",

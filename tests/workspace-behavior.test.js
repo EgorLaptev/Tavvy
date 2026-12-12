@@ -858,3 +858,60 @@ test("tabs of a window closed in a previous session are restored once, skipping 
     assert.ok(!f.records.some((tab) => tab.url === "https://deleted.example"));
     assert.deepEqual(f.values["tavvy:tabs-to-restore:v1"], []);
 });
+
+test("failed reopen keeps the individual container and retries on refresh", async (t) => {
+    const f = fixture();
+    const identity = withContainers(f);
+
+    f.records[1].cookieStoreId = identity.cookieStoreId;
+
+    const s = f.service();
+
+    await s.refresh();
+
+    const create = f.api.tabs.create;
+    const log = t.mock.method(console, "error", () => {});
+
+    f.api.tabs.create = async (options) => {
+        if (options.url === "https://mozilla.org")
+            throw new Error("temporary failure");
+
+        return create(options);
+    };
+
+    await closeWindowInFirefox(f, s, 1);
+    assert.equal(log.mock.callCount(), 1);
+
+    const pending = f.values["tavvy:tabs-to-restore:v1"];
+
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0].cookieStoreId, identity.cookieStoreId);
+    f.api.tabs.create = create;
+    await s.refresh();
+    await s.refresh();
+    assert.deepEqual(f.values["tavvy:tabs-to-restore:v1"], []);
+    assert.deepEqual(
+        f.records
+            .filter((tab) => tab.url === "https://mozilla.org")
+            .map((tab) => tab.cookieStoreId),
+        [identity.cookieStoreId],
+    );
+});
+
+test("restoring a closed window preserves grouped pins", async () => {
+    const f = fixture();
+    const s = f.service();
+
+    await s.dispatch(
+        { type: "saveSettings", settings: { groupPinnedTabs: true } },
+        1,
+    );
+    await s.refresh();
+    await closeWindowInFirefox(f, s, 1);
+
+    const backup = await s.dispatch({ type: "exportBackup" }, 2);
+
+    assert.ok(
+        backup.tabs.find((tab) => tab.url === "https://example.org")?.pinned,
+    );
+});

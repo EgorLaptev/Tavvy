@@ -31,6 +31,9 @@ export function createWorkspaceService(
     const index = createTabIndex(browserApi);
     const api = index.api;
     const store = createWorkspaceStore(api.storage.local);
+    const enqueue = createSerialQueue(() =>
+        store.ready.then(() => index.sync()),
+    );
     let revision = 0;
 
     const ctx = {
@@ -40,7 +43,13 @@ export function createWorkspaceService(
         store,
         toolbar,
         newId,
-        queue: createSerialQueue(() => store.ready.then(() => index.sync())),
+        // Native events cannot reassign surviving tabs while recovery is pending.
+        queue: (task) =>
+            enqueue(() => {
+                if (store.recovery) return;
+
+                return task();
+            }),
         get revision() {
             return revision;
         },
@@ -125,7 +134,17 @@ export function createWorkspaceService(
                 ctx.forgetWindow(event.windowId);
         },
         dispatch: (command, windowId) =>
-            ctx.queue(async () => {
+            enqueue(async () => {
+                const restoring = ["importStg", "importBackup"].includes(
+                    command.type,
+                );
+
+                if (
+                    !restoring &&
+                    !(command.type === "exportBackup" && command.safety)
+                )
+                    store.assertAvailable();
+
                 try {
                     const result = await execute(command, windowId);
 
@@ -149,12 +168,12 @@ export function createWorkspaceService(
                             ctx.identitiesVersion,
                     });
                 } catch (error) {
-                    await store.save();
+                    if (!restoring) await store.save();
                     throw error;
                 }
             }),
         get needsRefresh() {
-            return index.dirty;
+            return !store.recovery && index.dirty;
         },
         created: ctx.created,
         updated: ctx.updated,

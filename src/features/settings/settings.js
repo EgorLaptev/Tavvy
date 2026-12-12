@@ -37,6 +37,7 @@ export function mountSettings({
     repository,
     onImportGroups,
     onRestoreBackup,
+    requestRestorePermission,
     onOpenImport,
     cachePopupSize = false,
     onBackup,
@@ -185,6 +186,8 @@ export function mountSettings({
     const systemTheme = matchMedia("(prefers-color-scheme: light)");
     let savedSettings = normalizeSettings(repository.read());
 
+    let lastWritten = { ...savedSettings };
+
     setLanguage(savedSettings.language);
 
     function applySettings() {
@@ -275,7 +278,16 @@ export function mountSettings({
 
     function saveSettings() {
         savedSettings = normalizeSettings(savedSettings);
-        savePending = Promise.resolve(repository.write(savedSettings));
+
+        // Another settings page can change unrelated preferences between edits.
+        const changes = Object.fromEntries(
+            Object.entries(savedSettings).filter(
+                ([key, value]) => lastWritten[key] !== value,
+            ),
+        );
+
+        lastWritten = { ...savedSettings };
+        savePending = Promise.resolve(repository.write(savedSettings, changes));
     }
 
     function chooseLanguage(value) {
@@ -410,9 +422,11 @@ export function mountSettings({
             listen,
             importButton,
             onRestoreBackup,
+            requestRestorePermission,
             waitForSave: () => savePending,
             onSettingsRestored(settings) {
                 savedSettings = normalizeSettings(settings);
+                lastWritten = { ...savedSettings };
                 setLanguage(savedSettings.language);
                 translateStatic(document.querySelector(".popup"));
                 applySettings();
