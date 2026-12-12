@@ -5,6 +5,8 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+## 0.3.4 — Nimble Nuthatch — 2026-12-12
+
 - Remove the separate background from nested groups so they share their parent's background in every theme.
 
 - Add a setting to hide tab rows in the group tree while keeping groups, their hierarchy and tab counts visible. In this mode, expansion buttons remain available for groups with subgroups, while leaf groups show only their tab count.
