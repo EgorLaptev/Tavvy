@@ -5,6 +5,8 @@ Notable changes to Tavvy are documented here. New changes are recorded under
 
 ## Unreleased
 
+## 0.3.5 — Watchful Walrus — 2026-12-12
+
 - Prepare all replacement tabs before switching workspaces. Keep tabs opened or navigated during a safety backup and recover missing tabs when retrying an interrupted STG import.
 - Offer recovery from a backup when group data is missing. Refresh open panels when Firefox containers change, use current container names in backups and request container access during restore.
 - Keep tab containers and grouped pins when restoring closed windows and retry failed tabs on later refreshes.

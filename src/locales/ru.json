@@ -180,7 +180,8 @@
         "nomadic_narwhal": "Кочующий нарвал",
         "faithful_beaver": "Верный бобр",
         "chummy_chinchilla": "Дружелюбная шиншилла",
-        "nimble_nuthatch": "Шустрый поползень"
+        "nimble_nuthatch": "Шустрый поползень",
+        "watchful_walrus": "Бдительный морж"
     },
     "errors": {
         "missing_workspace": "Данные групп Tavvy не найдены. Восстановите резервную копию.",

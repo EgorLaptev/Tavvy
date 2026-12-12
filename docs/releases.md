@@ -6,6 +6,15 @@ Release notes are in [CHANGELOG.md](../CHANGELOG.md). ZIPs produced by
 and therefore its size and hash. A later rebuild can also have a different hash,
 so these values identify the exact archive listed, not every build of a version.
 
+## 0.3.5 — Watchful Walrus
+
+- Release date: 2026-12-12
+- Release source: `v0.3.5`
+- Artifact: `tavvy_tabs_group-0.3.5.zip`
+- Checksums: https://github.com/EgorLaptev/Tavvy/releases/download/v0.3.5/SHA256SUMS
+- Verification: npm test, Firefox validation and isolated Firefox smoke test passed.
+- Signature: unsigned
+
 ## 0.3.4 — Nimble Nuthatch
 
 - Release date: 2026-12-12
@@ -139,6 +148,7 @@ the source used to build those local archives. Version 0.2.0 has no local tag.
 
 | Version | Release reference | Archive source | Size (bytes) | SHA-256 |
 | --- | --- | --- | ---: | --- |
+| 0.3.5 | `v0.3.5` | GitHub Release | pending | pending |
 | 0.3.4 | `v0.3.4` | GitHub Release | 126,108 | `57dcc970389c0077604904454a5148fbe52df7a3137f0beb78fea2acb9b5e834` |
 | 0.3.3 | `v0.3.3` | GitHub Release | 123,532 | `d1aa006f87f2638f68634b0fd848ea7c09c2fc7b2b5f5f56fd81cc4f970e11ea` |
 | 0.3.2 | `v0.3.2` | GitHub Release | 123,569 | `04b5ab84d38d721cd3246301f7c66a170af01bc59b44432243e5e0c48f2d97d9` |

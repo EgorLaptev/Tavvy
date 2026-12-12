@@ -180,7 +180,8 @@
         "nomadic_narwhal": "Nomadic Narwhal",
         "faithful_beaver": "Faithful Beaver",
         "chummy_chinchilla": "Chummy Chinchilla",
-        "nimble_nuthatch": "Nimble Nuthatch"
+        "nimble_nuthatch": "Nimble Nuthatch",
+        "watchful_walrus": "Watchful Walrus"
     },
     "errors": {
         "missing_workspace": "Faltan los datos de grupos de Tavvy. Restaura una copia de seguridad.",

@@ -21,6 +21,7 @@ export const VERSION_NAMES = Object.freeze({
     "0.3.2": "Faithful Beaver",
     "0.3.3": "Chummy Chinchilla",
     "0.3.4": "Nimble Nuthatch",
+    "0.3.5": "Watchful Walrus",
 });
 
 export function versionLabel(version) {
