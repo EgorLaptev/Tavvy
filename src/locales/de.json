@@ -134,7 +134,8 @@
         },
         "choose_group_color": "Wählen Sie die Gruppenfarbe",
         "main": "Hauptsächlich",
-        "move_tab_to_group": "In Gruppe verschieben"
+        "move_tab_to_group": "In Gruppe verschieben",
+        "show_subgroups": "Untergruppen anzeigen"
     },
     "tabs": {
         "actions": {

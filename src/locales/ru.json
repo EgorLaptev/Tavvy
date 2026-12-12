@@ -134,7 +134,8 @@
         },
         "choose_group_color": "Выбрать цвет группы",
         "main": "Основная",
-        "move_tab_to_group": "Перенести в группу"
+        "move_tab_to_group": "Перенести в группу",
+        "show_subgroups": "Показать подгруппы"
     },
     "tabs": {
         "actions": {

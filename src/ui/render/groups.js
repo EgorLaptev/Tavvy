@@ -76,7 +76,7 @@ export function createGroupList(ctx) {
             "group-toggle",
             count,
             () => {
-                if (ctx.snapshot.settings.showTabsInTree === false) return;
+                if (toggle.hidden) return;
                 animatePanelChange(() => {
                     toggleExpanded(ctx.opened, group.id, contains);
                     render();
@@ -139,7 +139,7 @@ export function createGroupList(ctx) {
         return view;
     }
 
-    function update(view, group) {
+    function update(view, group, hasChildren) {
         const { snapshot, viewIndex } = ctx;
         // Compare the displayed (translated) title, so the default group is not rewritten every render.
         const title = groupTitle(group, t);
@@ -188,9 +188,15 @@ export function createGroupList(ctx) {
 
         const groupsOnly = snapshot.settings.showTabsInTree === false;
 
-        view.toggle.hidden = groupsOnly;
-        view.countOnly.hidden = !groupsOnly;
-        if (groupsOnly) view.countOnly.append(view.count);
+        const hideToggle = groupsOnly && !hasChildren;
+
+        view.toggle.hidden = hideToggle;
+        view.toggle.setAttribute(
+            "aria-label",
+            t(groupsOnly ? "groups.show_subgroups" : "groups.show_tabs"),
+        );
+        view.countOnly.hidden = !hideToggle;
+        if (hideToggle) view.countOnly.append(view.count);
         else view.toggle.prepend(view.count);
         view.node.classList.toggle(
             "active",
@@ -243,9 +249,11 @@ export function createGroupList(ctx) {
         const query = ctx.search.value.trim().toLocaleLowerCase();
 
         ctx.filterResult = viewIndex.search(query);
-        container.classList.toggle(
-            "groups-only",
-            snapshot.settings.showTabsInTree === false,
+
+        const parents = new Set(
+            snapshot.settings.nestedGroups !== false
+                ? snapshot.groups.map((group) => group.parentId)
+                : [],
         );
 
         for (const [id, view] of groupViews)
@@ -264,7 +272,7 @@ export function createGroupList(ctx) {
                 ctx.dragTargetsDirty = true;
             }
 
-            update(view, group);
+            update(view, group, parents.has(group.id));
         }
 
         ctx.ungrouped.update();

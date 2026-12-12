@@ -521,10 +521,6 @@ html:is([data-marker-style="letters"], [data-marker-style="letters2"])
     display: none;
 }
 
-.extension-mode .groups-only .group > .subgroups {
-    display: block;
-}
-
 .extension-mode .group-toggle[hidden] {
     display: none;
 }

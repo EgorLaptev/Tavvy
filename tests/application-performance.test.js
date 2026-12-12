@@ -66,9 +66,6 @@ test("tab tree setting hides rows, preserves counts and restores rows when enabl
                 ),
             ].every((button) => button.hidden),
         );
-        assert.ok(
-            doc.querySelector(".groups").classList.contains("groups-only"),
-        );
         assert.deepEqual(
             [...doc.querySelectorAll(".group-controls .count")].map(
                 (node) => node.textContent,
@@ -93,6 +90,48 @@ test("tab tree setting hides rows, preserves counts and restores rows when enabl
                 ),
             ].every((button) => !button.hidden),
         );
+    } finally {
+        f.close();
+    }
+});
+
+test("groups with subgroups can expand when tab rows are hidden", async () => {
+    const f = await page(10);
+    const doc = f.document;
+
+    try {
+        await f.api.runtime.sendMessage({
+            channel: "tavvy-command",
+            windowId: 1,
+            command: { type: "moveGroup", groupId: "g1", parentId: "inbox" },
+        });
+        await pause(180);
+
+        const setting = doc.querySelector(".show-tabs-in-tree");
+
+        setting.checked = false;
+        setting.dispatchEvent(
+            new f.dom.window.Event("change", { bubbles: true }),
+        );
+        await pause(100);
+
+        const parent = doc.querySelector(
+            '[data-group-id="inbox"] > .group-controls > .group-toggle',
+        );
+        const child = doc.querySelector(
+            '[data-group-id="g1"] > .group-controls > .group-toggle',
+        );
+
+        assert.equal(parent.hidden, false);
+        assert.equal(child.hidden, true);
+        if (parent.getAttribute("aria-expanded") === "true") parent.click();
+        parent.click();
+        assert.equal(parent.getAttribute("aria-expanded"), "true");
+        assert.equal(doc.querySelectorAll(".tab-row").length, 0);
+        parent.click();
+        assert.equal(parent.getAttribute("aria-expanded"), "false");
+        child.click();
+        assert.equal(child.getAttribute("aria-expanded"), "false");
     } finally {
         f.close();
     }

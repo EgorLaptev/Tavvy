@@ -134,7 +134,8 @@
         },
         "choose_group_color": "Choose group color",
         "main": "Main",
-        "move_tab_to_group": "Move to group"
+        "move_tab_to_group": "Move to group",
+        "show_subgroups": "Show subgroups"
     },
     "tabs": {
         "actions": {

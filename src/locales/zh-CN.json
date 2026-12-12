@@ -134,7 +134,8 @@
         },
         "choose_group_color": "选择分组颜色",
         "main": "主分组",
-        "move_tab_to_group": "移至分组"
+        "move_tab_to_group": "移至分组",
+        "show_subgroups": "显示子分组"
     },
     "tabs": {
         "actions": {
